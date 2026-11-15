@@ -1,0 +1,14 @@
+{
+  "name": "ui_ux",
+  "version": "1.0.0",
+  "description": "Website pemesanan online dan panel admin untuk **KEBAB SIMPANG**, dibuat **100% sama persis** dan presisi sesuai dengan rancangan UI/UX pada file `KEBAB SIMPANG - Web Mockup.pdf`.",
+  "main": "server.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "node server.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs"
+}

@@ -4,6 +4,7 @@ window.KS = (function () {
   const USER_KEY = 'ks_user';
   const TOKEN_KEY = 'ks_token';
   const RECENT_ORDERS_KEY = 'ks_recent_orders';
+  const GUEST_PROFILE_KEY = 'ks_guest_profile';
 
   let cachedConfig = null;
   let cachedMenuData = null;
@@ -21,7 +22,7 @@ window.KS = (function () {
       .replace(/'/g, '&#39;');
   }
 
-  // --- Auth Helpers ---
+  // --- Auth & Guest Profile Helpers ---
   function getUser() {
     try { return JSON.parse(localStorage.getItem(USER_KEY) || 'null'); } catch (_) { return null; }
   }
@@ -36,6 +37,14 @@ window.KS = (function () {
     localStorage.removeItem(USER_KEY);
     localStorage.removeItem(TOKEN_KEY);
   }
+  function saveGuestProfile({ name, wa }) {
+    try {
+      localStorage.setItem(GUEST_PROFILE_KEY, JSON.stringify({ name: name || '', wa: wa || '' }));
+    } catch (_) {}
+  }
+  function getGuestProfile() {
+    try { return JSON.parse(localStorage.getItem(GUEST_PROFILE_KEY) || '{}'); } catch (_) { return {}; }
+  }
 
   async function apiFetch(url, options = {}) {
     const headers = { ...(options.headers || {}) };
@@ -44,20 +53,23 @@ window.KS = (function () {
     if (options.body && !(options.body instanceof FormData) && !headers['Content-Type']) {
       headers['Content-Type'] = 'application/json';
     }
-    const res = await fetch(url, { ...options, headers });
-    const data = await res.json().catch(() => ({ success: false, message: 'Respons server tidak valid' }));
-    if (res.status === 401 && url.startsWith('/api/') && !url.startsWith('/api/auth/login')) {
-      // Token expired or invalid on protected endpoint
-      if (window.location.pathname.startsWith('/admin')) {
-        clearAuth();
-        window.location.href = '/login?redirect=' + encodeURIComponent(window.location.pathname);
+    try {
+      const res = await fetch(url, { cache: 'no-store', ...options, headers });
+      const data = await res.json().catch(() => ({ success: false, message: 'Respons server tidak valid' }));
+      if (res.status === 401 && url.startsWith('/api/') && !url.startsWith('/api/auth/login')) {
+        if (window.location.pathname.startsWith('/admin')) {
+          clearAuth();
+          window.location.href = '/login?redirect=' + encodeURIComponent(window.location.pathname);
+        }
       }
+      return { ok: res.ok, status: res.status, data };
+    } catch (_) {
+      return { ok: false, status: 0, data: { success: false, message: 'Gagal terhubung ke server. Periksa koneksi internetmu.' } };
     }
-    return { ok: res.ok, status: res.status, data };
   }
 
-  async function getConfig() {
-    if (cachedConfig) return cachedConfig;
+  async function getConfig(force = false) {
+    if (cachedConfig && !force) return cachedConfig;
     const { data } = await apiFetch('/api/config');
     cachedConfig = data.settings || {};
     return cachedConfig;
@@ -68,6 +80,11 @@ window.KS = (function () {
     const { data } = await apiFetch('/api/menu');
     if (data.success) cachedMenuData = data;
     return data;
+  }
+
+  function invalidateCache() {
+    cachedConfig = null;
+    cachedMenuData = null;
   }
 
   // --- Toast Notification ---
@@ -118,14 +135,14 @@ window.KS = (function () {
 
   function addToCart(newItem) {
     const cart = getCart();
-    // Merge if identical name + variant
     const existingIdx = cart.findIndex(x => x.name === newItem.name && x.variant === newItem.variant);
     if (existingIdx >= 0) {
-      cart[existingIdx].qty += newItem.qty;
+      cart[existingIdx].qty += Number(newItem.qty || 1);
     } else {
       cart.push({
         id: 'item-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-        ...newItem
+        ...newItem,
+        qty: Number(newItem.qty || 1)
       });
     }
     saveCart(cart);
@@ -162,10 +179,20 @@ window.KS = (function () {
   // --- Recent Orders (Guest Local History) ---
   function addRecentOrder(orderNo, customerWa) {
     try {
+      const cleanNo = String(orderNo || '').toUpperCase();
       const list = JSON.parse(localStorage.getItem(RECENT_ORDERS_KEY) || '[]');
-      const filtered = list.filter(x => x.order_no !== orderNo);
-      filtered.unshift({ order_no: orderNo, customer_wa: customerWa || '', saved_at: new Date().toISOString() });
+      const filtered = list.filter(x => String(x.order_no).toUpperCase() !== cleanNo);
+      filtered.unshift({ order_no: cleanNo, customer_wa: customerWa || '', saved_at: new Date().toISOString() });
       localStorage.setItem(RECENT_ORDERS_KEY, JSON.stringify(filtered.slice(0, 10)));
+    } catch (_) {}
+  }
+
+  function removeRecentOrder(orderNo) {
+    try {
+      const cleanNo = String(orderNo || '').toUpperCase();
+      const list = JSON.parse(localStorage.getItem(RECENT_ORDERS_KEY) || '[]');
+      const filtered = list.filter(x => String(x.order_no).toUpperCase() !== cleanNo);
+      localStorage.setItem(RECENT_ORDERS_KEY, JSON.stringify(filtered));
     } catch (_) {}
   }
 
@@ -277,7 +304,6 @@ window.KS = (function () {
       </nav>
     `;
 
-    // Wire events
     const mobileBtn = document.getElementById('ks-mobile-menu-btn');
     const mobileMenu = document.getElementById('ks-mobile-menu');
     if (mobileBtn && mobileMenu) {
@@ -318,7 +344,6 @@ window.KS = (function () {
       });
     }
 
-    // Check store open status
     getConfig().then(cfg => {
       if (cfg && cfg.is_open === '0') {
         const b = document.getElementById('ks-closed-banner');
@@ -330,6 +355,11 @@ window.KS = (function () {
   function renderFooter() {
     const mount = document.getElementById('ks-footer');
     if (!mount) return;
+    const user = getUser();
+    const accountLink = user
+      ? (user.role === 'admin' ? `<a href="/admin" class="hover:text-white transition-colors">Dashboard Admin</a>` : `<a href="/lacak" class="hover:text-white transition-colors">Riwayat Pesanan</a>`)
+      : `<a href="/login" class="hover:text-white transition-colors">Masuk</a>`;
+
     mount.innerHTML = `
       <footer class="bg-[#1c1917] text-white py-8 mt-16">
         <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
@@ -341,7 +371,7 @@ window.KS = (function () {
             <a href="/menu" class="hover:text-white transition-colors">Menu</a>
             <a href="/cara-pesan" class="hover:text-white transition-colors">Cara Pesan</a>
             <a href="/lacak" class="hover:text-white transition-colors">Lacak Pesanan</a>
-            <a href="/login" class="hover:text-white transition-colors">Akun</a>
+            ${accountLink}
             <span class="text-gray-500">© 2026 KEBAB SIMPANG. Semua hak dilindungi.</span>
           </div>
         </div>
@@ -349,10 +379,18 @@ window.KS = (function () {
     `;
   }
 
-  // --- Shared Sticky Cart Renderer (Used on Home & Menu pages) ---
+  // --- Shared Sticky Cart Renderer + Mobile Floating Checkout Bar ---
   function renderStickyCart(containerId = 'sticky-cart-sidebar') {
     const wrap = document.getElementById(containerId);
     if (!wrap) return;
+
+    let mobileBar = document.getElementById('ks-mobile-cart-bar');
+    if (!mobileBar) {
+      mobileBar = document.createElement('div');
+      mobileBar.id = 'ks-mobile-cart-bar';
+      mobileBar.className = 'fixed bottom-4 left-4 right-4 z-40 lg:hidden hidden';
+      document.body.appendChild(mobileBar);
+    }
 
     function draw() {
       const { cart, totalQty, subtotal } = getCartSummary();
@@ -370,7 +408,7 @@ window.KS = (function () {
                 <img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.name)}" class="w-12 h-12 rounded-xl object-cover shrink-0 bg-gray-100">
                 <div class="min-w-0">
                   <h4 class="font-bold text-xs text-gray-900 truncate">${escapeHtml(item.name)}</h4>
-                  <p class="text-[11px] text-gray-500">${formatRupiah(item.basePrice)}</p>
+                  <p class="text-[11px] text-gray-500">${formatRupiah(item.price)}</p>
                   <p class="text-[11px] text-[#854d0e] truncate mt-0.5">${escapeHtml(item.variant)}</p>
                 </div>
               </div>
@@ -399,11 +437,15 @@ window.KS = (function () {
 
           <div class="space-y-1.5 pt-1 text-xs text-gray-600">
             <div class="flex justify-between">
-              <span>Subtotal</span>
+              <span>Subtotal menu</span>
               <span class="font-semibold text-gray-900">${formatRupiah(subtotal)}</span>
             </div>
-            <div class="flex justify-between items-center text-sm font-bold text-gray-900 pt-1">
-              <span>Total</span>
+            <div class="flex justify-between text-[11px] text-gray-400">
+              <span>Kode unik QRIS</span>
+              <span>+ 3 digit saat checkout</span>
+            </div>
+            <div class="flex justify-between items-center text-sm font-bold text-gray-900 pt-1 border-t border-gray-100">
+              <span>Estimasi Total</span>
               <span class="text-base font-extrabold text-[#c92a2a]">${formatRupiah(subtotal)}</span>
             </div>
           </div>
@@ -413,7 +455,7 @@ window.KS = (function () {
           </button>
 
           <p class="text-[11px] text-gray-400 text-center">
-            Bayar lewat QRIS, lalu upload bukti pembayaran.
+            Bayar lewat QRIS Dinamis, lalu upload bukti pembayaran.
           </p>
         </div>
       `;
@@ -427,6 +469,25 @@ window.KS = (function () {
       const checkoutBtn = document.getElementById('ks-sidebar-checkout-btn');
       if (checkoutBtn && cart.length > 0) {
         checkoutBtn.addEventListener('click', () => { window.location.href = '/checkout'; });
+      }
+
+      // Floating Mobile Bar
+      if (totalQty > 0) {
+        mobileBar.classList.remove('hidden');
+        mobileBar.innerHTML = `
+          <a href="/checkout" class="bg-[#1c1917] text-white rounded-2xl px-4 py-3.5 shadow-2xl border border-white/10 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <span class="w-7 h-7 rounded-full bg-[#c92a2a] text-white font-extrabold text-xs flex items-center justify-center">${totalQty}</span>
+              <div>
+                <div class="text-xs font-extrabold">${formatRupiah(subtotal)}</div>
+                <div class="text-[10px] text-gray-400">Siap lanjut ke pembayaran QRIS</div>
+              </div>
+            </div>
+            <span class="bg-[#c92a2a] px-3.5 py-2 rounded-xl text-xs font-bold shrink-0">Checkout →</span>
+          </a>
+        `;
+      } else {
+        mobileBar.classList.add('hidden');
       }
     }
 
@@ -534,6 +595,7 @@ window.KS = (function () {
     const topEl = document.getElementById('ks-mod-toppings');
     if (activeToppings.length === 0) {
       topSec.classList.add('hidden');
+      topEl.innerHTML = '';
     } else {
       topSec.classList.remove('hidden');
       topEl.innerHTML = activeToppings.map(t => `
@@ -644,7 +706,7 @@ window.KS = (function () {
     });
   }
 
-  // --- Client-Side Image Compression (Keeps Proof/Menu Images Small & Fast on Serverless) ---
+  // --- Client-Side Image Compression ---
   function compressImage(file, maxDim = 1000, quality = 0.8) {
     return new Promise((resolve, reject) => {
       if (!file || !file.type.startsWith('image/')) {
@@ -688,9 +750,12 @@ window.KS = (function () {
     getToken,
     setAuth,
     clearAuth,
+    saveGuestProfile,
+    getGuestProfile,
     apiFetch,
     getConfig,
     getMenuData,
+    invalidateCache,
     showToast,
     getCart,
     saveCart,
@@ -700,6 +765,7 @@ window.KS = (function () {
     getCartSummary,
     updateCartBadges,
     addRecentOrder,
+    removeRecentOrder,
     getRecentOrders,
     renderNavbar,
     renderFooter,

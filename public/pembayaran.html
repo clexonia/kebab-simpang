@@ -19,10 +19,15 @@
         <div class="w-9 h-9 rounded-lg bg-[#c92a2a] text-white font-extrabold flex items-center justify-center text-sm shadow-sm">KS</div>
         <span class="font-extrabold text-gray-900 text-lg tracking-tight">KEBAB SIMPANG</span>
       </a>
-      <div class="flex items-center gap-3">
-        <div id="pay-order-badge" class="text-xs sm:text-sm font-bold text-[#c92a2a] bg-red-50 border border-red-200 px-3.5 py-1.5 rounded-full">
-          Pesanan #...
-        </div>
+
+      <!-- Shown while loading or if order not found -->
+      <a id="pay-fallback-nav" href="/menu" class="text-xs sm:text-sm font-semibold text-[#c92a2a] hover:underline">
+        ← Kembali ke menu
+      </a>
+
+      <!-- Shown ONLY once valid unpaid order is loaded -->
+      <div id="pay-header-actions" class="hidden items-center gap-3">
+        <div id="pay-order-badge" class="text-xs sm:text-sm font-bold text-[#c92a2a] bg-red-50 border border-red-200 px-3.5 py-1.5 rounded-full"></div>
         <button type="button" id="nav-cancel-btn" class="hidden sm:inline-flex items-center gap-1 text-xs font-semibold text-gray-500 hover:text-red-600 px-3 py-1.5 rounded-full hover:bg-red-50 transition-colors">
           <span>✕ Batalkan</span>
         </button>
@@ -58,19 +63,31 @@
       </div>
     </div>
 
-    <div id="pay-error" class="hidden bg-white rounded-3xl border border-gray-200 p-10 text-center space-y-4 max-w-md mx-auto">
+    <!-- Loading Skeleton -->
+    <div id="pay-loading" class="bg-white rounded-3xl border border-gray-200 p-12 text-center space-y-3 max-w-md mx-auto my-6 shadow-sm">
+      <div class="w-10 h-10 border-4 border-red-100 border-t-[#c92a2a] rounded-full animate-spin mx-auto"></div>
+      <div class="text-sm font-bold text-gray-900">Menyiapkan QRIS Dinamis...</div>
+      <p class="text-xs text-gray-500">Menghitung kode unik dan mencetak kode QR pesananmu.</p>
+    </div>
+
+    <!-- Error / Order Not Found -->
+    <div id="pay-error" class="hidden bg-white rounded-3xl border border-gray-200 p-10 text-center space-y-4 max-w-md mx-auto my-6 shadow-sm">
+      <div class="w-12 h-12 rounded-2xl bg-red-50 text-[#c92a2a] flex items-center justify-center mx-auto font-extrabold text-lg">!</div>
       <div class="text-base font-bold text-gray-900">Data Pesanan Tidak Ditemukan</div>
-      <p class="text-xs text-gray-500">Cek kembali nomor pesananmu melalui halaman Lacak Pesanan.</p>
-      <a href="/lacak" class="inline-block bg-[#c92a2a] text-white px-6 py-2.5 rounded-full text-xs font-bold">Ke Lacak Pesanan</a>
+      <p class="text-xs text-gray-500 leading-relaxed">Nomor pesanan tidak ditemukan atau sudah tidak berlaku. Silakan cek lewat Lacak Pesanan atau buat pesanan baru.</p>
+      <div class="flex items-center justify-center gap-3 pt-1">
+        <a href="/lacak" class="border border-gray-300 hover:bg-gray-50 text-gray-700 px-5 py-2.5 rounded-full text-xs font-bold">Lacak Pesanan</a>
+        <a href="/menu" class="bg-[#c92a2a] hover:bg-[#b02222] text-white px-5 py-2.5 rounded-full text-xs font-bold">Pesan Baru</a>
+      </div>
     </div>
 
     <!-- 2 Column Payment Layout -->
     <div id="pay-content" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
       <!-- Left Card: Dynamic QRIS & Exact Total -->
       <div class="lg:col-span-7 bg-white rounded-3xl border border-gray-200/90 p-6 sm:p-9 shadow-sm flex flex-col items-center text-center">
-        <div class="bg-[#fef3c7] text-[#854d0e] border border-[#fde68a] rounded-full px-4 py-1.5 text-xs font-semibold inline-flex items-center gap-2 mb-5">
+        <div id="pay-timer-pill" class="bg-[#fef3c7] text-[#854d0e] border border-[#fde68a] rounded-full px-4 py-1.5 text-xs font-semibold inline-flex items-center gap-2 mb-5">
           <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
-          <span>Selesaikan pembayaran dalam <strong id="pay-countdown" class="font-mono">29:59</strong></span>
+          <span id="pay-timer-label">Selesaikan pembayaran dalam <strong id="pay-countdown" class="font-mono">29:59</strong></span>
         </div>
 
         <!-- Official-Style Dynamic QRIS Frame -->
@@ -95,7 +112,7 @@
 
           <!-- Dynamic QR Image -->
           <div class="bg-white p-2 rounded-2xl border border-gray-100 inline-block relative">
-            <img id="pay-qris-img" src="" alt="QRIS Dinamis KEBAB SIMPANG" class="w-56 h-56 sm:w-60 sm:h-60 object-contain mx-auto">
+            <img id="pay-qris-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="QRIS Dinamis KEBAB SIMPANG" class="w-56 h-56 sm:w-60 sm:h-60 object-contain mx-auto">
           </div>
 
           <div class="mt-3 pt-2.5 border-t border-gray-100 flex items-center justify-between text-[11px] text-gray-500">
@@ -126,6 +143,10 @@
       <!-- Right Column: Upload Bukti, Cancel Button & Ringkasan -->
       <div class="lg:col-span-5 space-y-6">
         <div class="bg-white rounded-3xl border border-gray-200/90 p-6 shadow-sm">
+          <div id="pay-reupload-alert" class="hidden mb-4 bg-red-50 border border-red-200 text-red-700 rounded-2xl p-3.5 text-xs font-semibold leading-relaxed">
+            Bukti pembayaran sebelumnya belum sesuai. Silakan unggah ulang foto bukti transaksi QRIS yang menampilkan nominal sesuai tagihan.
+          </div>
+
           <h2 class="font-bold text-gray-900 text-base mb-3.5">Upload Bukti Pembayaran</h2>
 
           <div id="pay-dropzone" class="border-2 border-dashed border-gray-300 hover:border-[#c92a2a] rounded-2xl p-6 text-center cursor-pointer transition-all bg-[#fcfaf6] hover:bg-red-50/20 flex flex-col items-center justify-center">
@@ -134,10 +155,10 @@
               <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
             </div>
             <div class="font-bold text-xs text-gray-800" id="pay-file-title">Klik untuk pilih foto bukti bayar</div>
-            <div class="text-[11px] text-gray-400 mt-0.5" id="pay-file-sub">JPG atau PNG, maksimal 5 MB</div>
+            <div class="text-[11px] text-gray-400 mt-0.5" id="pay-file-sub">JPG, PNG, atau WEBP (otomatis dikompres)</div>
 
             <div id="pay-preview-wrap" class="hidden mt-3">
-              <img id="pay-preview-img" src="" alt="Preview Bukti" class="max-h-36 rounded-xl border border-gray-200 mx-auto shadow-sm">
+              <img id="pay-preview-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Preview Bukti" class="max-h-36 rounded-xl border border-gray-200 mx-auto shadow-sm">
               <span class="inline-block mt-1.5 text-[11px] font-bold text-emerald-600">✓ Foto bukti siap dikirim</span>
             </div>
           </div>
@@ -154,12 +175,27 @@
 
           <div class="bg-[#fef3c7]/80 border border-[#fde68a] rounded-2xl p-3.5 text-xs text-[#854d0e] flex items-start gap-2.5 mt-4">
             <span class="w-2 h-2 rounded-full bg-amber-500 shrink-0 mt-1"></span>
-            <span>Pesanan dibuat setelah admin mengonfirmasi pembayaran. Siap sekitar 5-10 menit.</span>
+            <span id="pay-prep-caption">Pesanan dibuat setelah admin mengonfirmasi pembayaran. Siap sekitar 5-10 menit.</span>
           </div>
         </div>
 
         <div class="bg-white rounded-3xl border border-gray-200/90 p-6 shadow-sm space-y-4">
           <h2 class="font-bold text-gray-900 text-base">Ringkasan Pesanan</h2>
+
+          <div class="bg-[#fcfaf6] border border-gray-100 rounded-2xl p-3.5 text-xs space-y-1">
+            <div class="flex justify-between gap-2">
+              <span class="text-gray-500">Pemesan</span>
+              <span class="font-bold text-gray-900 text-right" id="pay-cust-name">-</span>
+            </div>
+            <div class="flex justify-between gap-2">
+              <span class="text-gray-500">WhatsApp</span>
+              <span class="font-semibold text-gray-800 text-right" id="pay-cust-wa">-</span>
+            </div>
+            <div id="pay-cust-notes-row" class="hidden pt-1 border-t border-gray-200/60 text-gray-600">
+              <span class="font-bold text-gray-800">Catatan:</span> <span id="pay-cust-notes"></span>
+            </div>
+          </div>
+
           <div class="space-y-3" id="pay-items-list"></div>
 
           <div class="border-t border-gray-100 pt-3 space-y-2 text-xs">
@@ -219,32 +255,50 @@
   <script>
     document.addEventListener('DOMContentLoaded', async () => {
       const params = new URLSearchParams(window.location.search);
-      const orderNo = params.get('order');
+      const orderNo = (params.get('order') || '').trim();
+      const loadingBox = document.getElementById('pay-loading');
       const errBox = document.getElementById('pay-error');
       const contentBox = document.getElementById('pay-content');
 
       if (!orderNo) {
+        loadingBox.classList.add('hidden');
         errBox.classList.remove('hidden');
         return;
       }
 
-      const [orderRes, qrisRes] = await Promise.all([
-        KS.apiFetch(`/api/orders/${encodeURIComponent(orderNo)}`),
-        KS.apiFetch(`/api/orders/${encodeURIComponent(orderNo)}/qris`)
-      ]);
+      // Single fast request returning both Order + Dynamic EMVCo QRIS
+      const qrisRes = await KS.apiFetch(`/api/orders/${encodeURIComponent(orderNo)}/qris`);
+      loadingBox.classList.add('hidden');
 
-      if (!orderRes.ok || !orderRes.data.success || !orderRes.data.order) {
+      if (!qrisRes.ok || !qrisRes.data.success || !qrisRes.data.order) {
+        KS.removeRecentOrder(orderNo);
         errBox.classList.remove('hidden');
         return;
       }
 
-      const order = orderRes.data.order;
+      const qrisData = qrisRes.data;
+      const order = qrisData.order;
+
       if (order.status !== 'Menunggu bayar') {
         window.location.replace(`/status?order=${encodeURIComponent(order.order_no)}`);
         return;
       }
 
-      const qrisData = qrisRes.data || {};
+      // Activate Order Header Badge & Cancel Action cleanly
+      document.getElementById('pay-fallback-nav').classList.add('hidden');
+      const headerActions = document.getElementById('pay-header-actions');
+      headerActions.classList.remove('hidden');
+      headerActions.classList.add('flex');
+      document.getElementById('pay-order-badge').textContent = `Pesanan #${order.order_no}`;
+
+      if (order.proof_image) {
+        document.getElementById('pay-reupload-alert').classList.remove('hidden');
+      }
+
+      if (qrisData.prep_time) {
+        document.getElementById('pay-prep-caption').textContent = `Pesanan dibuat setelah admin mengonfirmasi pembayaran. Siap sekitar ${qrisData.prep_time}.`;
+      }
+
       document.getElementById('pay-qris-img').src = qrisData.qr_data_url || '/assets/images/qris-code.jpg';
       document.getElementById('pay-merchant-name').textContent = qrisData.merchant_name || 'KEBAB SIMPANG';
       document.getElementById('pay-nmid-label').textContent = `NMID: ${qrisData.nmid || 'ID1026000143001'}`;
@@ -253,7 +307,13 @@
         document.getElementById('pay-crc-tag').textContent = `CRC: ${qrisData.qris_payload.slice(-4)}`;
       }
 
-      document.getElementById('pay-order-badge').textContent = `Pesanan #${order.order_no}`;
+      document.getElementById('pay-cust-name').textContent = order.customer_name || 'Pelanggan';
+      document.getElementById('pay-cust-wa').textContent = order.customer_wa || '-';
+      if (order.notes) {
+        document.getElementById('pay-cust-notes').textContent = order.notes;
+        document.getElementById('pay-cust-notes-row').classList.remove('hidden');
+      }
+
       document.getElementById('pay-big-total').textContent = KS.formatRupiah(order.total_amount);
       document.getElementById('pay-unique-caption').textContent = `Nominal sudah otomatis berisi ${KS.formatRupiah(order.total_amount)} (termasuk kode unik ${order.unique_code}).`;
       document.getElementById('pay-subtotal').textContent = KS.formatRupiah(order.subtotal);
@@ -263,7 +323,7 @@
       document.getElementById('pay-items-list').innerHTML = (order.items || []).map(it => `
         <div class="flex items-center justify-between gap-3">
           <div class="flex items-center gap-3 min-w-0">
-            <img src="${KS.escapeHtml(it.image)}" class="w-12 h-12 rounded-xl object-cover shrink-0 bg-gray-100">
+            <img src="${KS.escapeHtml(it.image)}" alt="${KS.escapeHtml(it.name)}" class="w-12 h-12 rounded-xl object-cover shrink-0 bg-gray-100">
             <div class="min-w-0">
               <h4 class="font-bold text-xs text-gray-900 truncate">${KS.escapeHtml(it.name)}</h4>
               <p class="text-[11px] text-gray-500 truncate">Jumlah: ${it.qty} · ${KS.escapeHtml(it.variant || '')}</p>
@@ -288,6 +348,10 @@
       // Download composite Dynamic QRIS slip PNG
       document.getElementById('btn-download-qris').addEventListener('click', () => {
         const qrImg = document.getElementById('pay-qris-img');
+        if (!qrImg.complete || qrImg.naturalWidth === 0) {
+          KS.showToast('Gambar QRIS sedang dimuat, coba sesaat lagi.', true);
+          return;
+        }
         const canvas = document.createElement('canvas');
         canvas.width = 600;
         canvas.height = 760;
@@ -327,18 +391,30 @@
         a.click();
       });
 
-      // Real persistent 30-minute countdown
+      // Accurate persistent 30-minute countdown per order
+      const deadlineStorageKey = `ks_deadline_${order.order_no}`;
       const createdMs = order.created_at ? new Date(order.created_at).getTime() : Date.now();
-      const deadlineMs = (!isNaN(createdMs) && Date.now() - createdMs < 30 * 60 * 1000)
-        ? createdMs + 30 * 60 * 1000
-        : Date.now() + (29 * 60 + 41) * 1000;
+      let deadlineMs = Number(localStorage.getItem(deadlineStorageKey) || 0);
+      if (!deadlineMs) {
+        deadlineMs = (!isNaN(createdMs) && Date.now() - createdMs < 30 * 60 * 1000)
+          ? createdMs + 30 * 60 * 1000
+          : Date.now() + 30 * 60 * 1000;
+        try { localStorage.setItem(deadlineStorageKey, String(deadlineMs)); } catch (_) {}
+      }
 
       const timerEl = document.getElementById('pay-countdown');
+      const timerPill = document.getElementById('pay-timer-pill');
+      const timerLabel = document.getElementById('pay-timer-label');
       function tick() {
         const rem = Math.max(0, Math.floor((deadlineMs - Date.now()) / 1000));
+        if (rem <= 0) {
+          timerPill.className = 'bg-red-50 text-red-700 border border-red-200 rounded-full px-4 py-1.5 text-xs font-semibold inline-flex items-center gap-2 mb-5';
+          timerLabel.textContent = 'Waktu pembayaran berakhir — segera kirim bukti jika sudah transfer';
+          return;
+        }
         const m = String(Math.floor(rem / 60)).padStart(2, '0');
         const s = String(rem % 60).padStart(2, '0');
-        timerEl.textContent = `${m}:${s}`;
+        if (timerEl) timerEl.textContent = `${m}:${s}`;
       }
       tick();
       setInterval(tick, 1000);
@@ -352,8 +428,8 @@
       fileInput.addEventListener('change', async (e) => {
         const file = e.target.files[0];
         if (!file) return;
-        if (file.size > 8 * 1024 * 1024) {
-          KS.showToast('Ukuran foto terlalu besar (maksimal 5 MB).', true);
+        if (file.size > 12 * 1024 * 1024) {
+          KS.showToast('Ukuran foto terlalu besar (maksimal 10 MB).', true);
           return;
         }
         try {
@@ -421,10 +497,10 @@
           if (shouldRestore && Array.isArray(order.items) && order.items.length > 0) {
             order.items.forEach(it => KS.addToCart(it));
             KS.showToast(`Pesanan #${order.order_no} dibatalkan & item dikembalikan ke keranjang.`);
-            setTimeout(() => { window.location.href = '/menu'; }, 500);
+            setTimeout(() => { window.location.href = '/checkout'; }, 450);
           } else {
             KS.showToast(`Pesanan #${order.order_no} berhasil dibatalkan.`);
-            setTimeout(() => { window.location.href = `/status?order=${encodeURIComponent(order.order_no)}`; }, 500);
+            setTimeout(() => { window.location.href = `/status?order=${encodeURIComponent(order.order_no)}`; }, 450);
           }
         } else {
           KS.showToast(data.message || 'Gagal membatalkan pesanan.', true);

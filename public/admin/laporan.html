@@ -131,7 +131,8 @@
         { label: 'Siap diambil', val: s.siapDiambil || 0, cls: 'bg-emerald-50 text-emerald-700' },
         { label: 'Sedang diproses', val: s.diproses || 0, cls: 'bg-amber-50 text-amber-700' },
         { label: 'Perlu konfirmasi bukti', val: s.perluKonfirmasi || 0, cls: 'bg-blue-50 text-blue-600' },
-        { label: 'Menunggu pembayaran', val: s.menungguBayar || 0, cls: 'bg-red-50 text-red-600' }
+        { label: 'Menunggu pembayaran', val: s.menungguBayar || 0, cls: 'bg-red-50 text-red-600' },
+        { label: 'Dibatalkan', val: s.dibatalkan || 0, cls: 'bg-gray-100 text-gray-500' }
       ];
       document.getElementById('rep-status-list').innerHTML = breakdown.map(b => `
         <div class="flex items-center justify-between p-3 rounded-2xl bg-[#fcfaf6] border border-gray-100">

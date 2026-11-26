@@ -26,6 +26,12 @@
   </nav>
 
   <main class="max-w-6xl mx-auto px-4 sm:px-6 py-8 w-full flex-1">
+    <!-- Closed Store Banner -->
+    <div id="co-closed-alert" class="hidden mb-6 bg-red-50 border border-red-200 text-red-700 rounded-2xl p-4 text-xs font-semibold flex items-center justify-between gap-3">
+      <span>Maaf, counter KEBAB SIMPANG saat ini sedang tutup sementara sehingga belum dapat menerima pesanan baru.</span>
+      <a href="/cara-pesan#kontak" class="underline font-bold shrink-0">Cek Jam Buka</a>
+    </div>
+
     <!-- Title & Stepper (Matches PDF Page 3) -->
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
       <h1 class="text-3xl font-extrabold text-gray-900 tracking-tight">Checkout</h1>
@@ -65,9 +71,9 @@
           <h2 class="font-bold text-gray-900 text-lg">Data Pemesan</h2>
 
           <div>
-            <label class="block text-xs font-bold text-gray-800 mb-1.5">Nomor WhatsApp</label>
+            <label class="block text-xs font-bold text-gray-800 mb-1.5">Nomor WhatsApp <span class="text-[#c92a2a]">*</span></label>
             <input type="tel" id="co-wa" required placeholder="Contoh: 0812 3456 7890" class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:border-[#c92a2a] focus:ring-1 focus:ring-[#c92a2a]">
-            <p class="text-[11px] text-gray-400 mt-1.5">Dipakai untuk info pesananmu. Tidak perlu bikin akun.</p>
+            <p class="text-[11px] text-gray-400 mt-1.5">Dipakai untuk info & pelacakan pesananmu. Tidak wajib bikin akun.</p>
           </div>
 
           <div>
@@ -81,8 +87,8 @@
           </div>
 
           <div>
-            <label class="block text-xs font-bold text-gray-800 mb-1.5">Catatan (opsional)</label>
-            <input type="text" id="co-notes" placeholder="Contoh: tanpa bawang" class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:border-[#c92a2a] focus:ring-1 focus:ring-[#c92a2a]">
+            <label class="block text-xs font-bold text-gray-800 mb-1.5">Catatan Pesanan (opsional)</label>
+            <input type="text" id="co-notes" placeholder="Contoh: tanpa bawang bombay, saus tomat banyak" class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:border-[#c92a2a] focus:ring-1 focus:ring-[#c92a2a]">
           </div>
         </div>
 
@@ -90,18 +96,21 @@
         <div class="bg-white rounded-3xl border border-gray-200/90 p-6 sm:p-7 shadow-sm">
           <h2 class="font-bold text-gray-900 text-lg mb-4">Metode Pembayaran</h2>
 
-          <div class="border-2 border-[#c92a2a] bg-[#fff5f5] rounded-2xl p-4 flex items-center gap-3.5">
-            <div class="w-5 h-5 rounded-full border-2 border-[#c92a2a] flex items-center justify-center shrink-0">
-              <div class="w-2.5 h-2.5 rounded-full bg-[#c92a2a]"></div>
+          <div class="border-2 border-[#c92a2a] bg-[#fff5f5] rounded-2xl p-4 flex items-center justify-between gap-3.5">
+            <div class="flex items-center gap-3.5">
+              <div class="w-5 h-5 rounded-full border-2 border-[#c92a2a] flex items-center justify-center shrink-0">
+                <div class="w-2.5 h-2.5 rounded-full bg-[#c92a2a]"></div>
+              </div>
+              <div>
+                <div class="font-bold text-sm text-gray-900">QRIS Dinamis</div>
+                <div class="text-xs text-gray-500 mt-0.5">Nominal otomatis terisi saat scan, lalu upload bukti bayar</div>
+              </div>
             </div>
-            <div>
-              <div class="font-bold text-sm text-gray-900">QRIS</div>
-              <div class="text-xs text-gray-500 mt-0.5">Scan dan bayar, lalu upload bukti pembayaran</div>
-            </div>
+            <span class="px-2.5 py-1 rounded-full bg-white border border-red-200 text-[10px] font-extrabold text-[#c92a2a] shrink-0">AUTO NOMINAL</span>
           </div>
 
           <p class="text-xs text-gray-500 mt-3.5">
-            Total akan ditambah kode unik 3 digit supaya pembayaranmu mudah dicek.
+            Total akan ditambah kode unik 3 digit secara otomatis pada QRIS Dinamis supaya pembayaranmu cepat diverifikasi.
           </p>
         </div>
       </div>
@@ -109,32 +118,39 @@
       <!-- Right Column: Ringkasan Pesanan -->
       <div class="lg:col-span-5">
         <div class="bg-white rounded-3xl border border-gray-200/90 p-6 sm:p-7 shadow-sm space-y-5 lg:sticky lg:top-8">
-          <h2 class="font-bold text-gray-900 text-lg">Ringkasan Pesanan</h2>
+          <div class="flex items-center justify-between">
+            <h2 class="font-bold text-gray-900 text-lg">Ringkasan Pesanan</h2>
+            <a href="/menu" class="text-xs font-bold text-[#c92a2a] hover:underline">+ Tambah menu</a>
+          </div>
 
           <div class="space-y-3.5" id="co-items-list"></div>
 
           <div class="border-t border-gray-100 pt-4 space-y-2 text-xs">
             <div class="flex justify-between text-gray-600">
-              <span>Subtotal</span>
+              <span>Subtotal menu</span>
               <span class="font-semibold text-gray-900" id="co-subtotal">Rp 0</span>
             </div>
-            <div class="flex justify-between items-center text-sm font-bold text-gray-900 pt-1">
-              <span>Total</span>
+            <div class="flex justify-between text-gray-500">
+              <span>Kode unik QRIS</span>
+              <span>+ 3 digit otomatis</span>
+            </div>
+            <div class="flex justify-between items-center text-sm font-bold text-gray-900 pt-2 border-t border-gray-100">
+              <span>Estimasi Total</span>
               <span class="text-lg font-extrabold text-[#c92a2a]" id="co-total">Rp 0</span>
             </div>
           </div>
 
           <div class="bg-[#fef3c7]/80 border border-[#fde68a] rounded-2xl p-3.5 text-xs text-[#854d0e] flex items-start gap-2.5">
             <span class="w-2 h-2 rounded-full bg-amber-500 shrink-0 mt-1"></span>
-            <span>Pesanan dibuat setelah pembayaran dikonfirmasi. Siap sekitar 5-10 menit.</span>
+            <span id="co-info-note">Pesanan dibuat setelah pembayaran dikonfirmasi. Siap sekitar 5-10 menit.</span>
           </div>
 
           <button type="submit" id="co-submit-btn" class="w-full bg-[#c92a2a] hover:bg-[#b02222] text-white py-3.5 rounded-xl font-bold text-sm transition-all shadow-sm">
-            Lanjut Bayar dengan QRIS
+            Buat Pesanan & Bayar QRIS
           </button>
 
           <p class="text-[11px] text-gray-400 text-center">
-            Dengan membayar, kamu menyetujui syarat dan ketentuan.
+            Kamu masih bisa membatalkan pesanan di halaman berikutnya sebelum membayar.
           </p>
         </div>
       </div>
@@ -148,40 +164,91 @@
   <script src="/js/common.js"></script>
   <script>
     document.addEventListener('DOMContentLoaded', async () => {
-      const { cart, subtotal } = KS.getCartSummary();
       const form = document.getElementById('checkout-form');
       const emptyBox = document.getElementById('checkout-empty');
+      const submitBtn = document.getElementById('co-submit-btn');
+      let storeOpen = true;
 
-      if (cart.length === 0) {
-        form.classList.add('hidden');
-        emptyBox.classList.remove('hidden');
-        return;
-      }
+      function renderSummary() {
+        const { cart, subtotal } = KS.getCartSummary();
+        if (cart.length === 0) {
+          form.classList.add('hidden');
+          emptyBox.classList.remove('hidden');
+          return;
+        }
+        form.classList.remove('hidden');
+        emptyBox.classList.add('hidden');
 
-      const user = KS.getUser();
-      if (user) {
-        if (user.phone) document.getElementById('co-wa').value = user.phone;
-        if (user.name) document.getElementById('co-name').value = user.name;
-      }
-
-      document.getElementById('co-items-list').innerHTML = cart.map(it => `
-        <div class="flex items-center justify-between gap-3">
-          <div class="flex items-center gap-3 min-w-0">
-            <img src="${KS.escapeHtml(it.image)}" alt="${KS.escapeHtml(it.name)}" class="w-12 h-12 rounded-xl object-cover shrink-0 bg-gray-100">
-            <div class="min-w-0">
-              <h4 class="font-bold text-xs text-gray-900 truncate">${KS.escapeHtml(it.name)}</h4>
-              <p class="text-[11px] text-gray-500 truncate">Jumlah: ${it.qty} · ${KS.escapeHtml(it.variant)}</p>
+        document.getElementById('co-items-list').innerHTML = cart.map((it, idx) => `
+          <div class="flex items-center justify-between gap-3 pb-3 border-b border-gray-100 last:border-none">
+            <div class="flex items-center gap-3 min-w-0">
+              <img src="${KS.escapeHtml(it.image)}" alt="${KS.escapeHtml(it.name)}" class="w-12 h-12 rounded-xl object-cover shrink-0 bg-gray-100">
+              <div class="min-w-0">
+                <h4 class="font-bold text-xs text-gray-900 truncate">${KS.escapeHtml(it.name)}</h4>
+                <p class="text-[11px] text-[#854d0e] truncate">${KS.escapeHtml(it.variant || '')}</p>
+                <p class="text-[11px] font-semibold text-gray-700 mt-0.5">${KS.formatRupiah(it.price * it.qty)}</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" data-co-dec="${idx}" class="w-6 h-6 rounded-full border border-gray-300 text-gray-600 flex items-center justify-center text-xs hover:bg-gray-100 font-bold">−</button>
+              <span class="text-xs font-bold text-gray-900 w-4 text-center">${it.qty}</span>
+              <button type="button" data-co-inc="${idx}" class="w-6 h-6 rounded-full bg-[#c92a2a] text-white flex items-center justify-center text-xs hover:bg-[#b02222] font-bold">+</button>
             </div>
           </div>
-          <span class="font-bold text-xs text-gray-900 shrink-0">${KS.formatRupiah(it.price * it.qty)}</span>
-        </div>
-      `).join('');
+        `).join('');
 
-      document.getElementById('co-subtotal').textContent = KS.formatRupiah(subtotal);
-      document.getElementById('co-total').textContent = KS.formatRupiah(subtotal);
+        document.querySelectorAll('[data-co-dec]').forEach(btn => {
+          btn.addEventListener('click', () => KS.updateCartQty(Number(btn.dataset.coDec), -1));
+        });
+        document.querySelectorAll('[data-co-inc]').forEach(btn => {
+          btn.addEventListener('click', () => KS.updateCartQty(Number(btn.dataset.coInc), 1));
+        });
+
+        document.getElementById('co-subtotal').textContent = KS.formatRupiah(subtotal);
+        document.getElementById('co-total').textContent = KS.formatRupiah(subtotal);
+      }
+
+      renderSummary();
+      window.addEventListener('ks:cart-updated', renderSummary);
+
+      const user = KS.getUser();
+      const guest = KS.getGuestProfile();
+      if (user) {
+        if (user.phone) document.getElementById('co-wa').value = user.phone;
+        else if (guest.wa) document.getElementById('co-wa').value = guest.wa;
+        if (user.name) document.getElementById('co-name').value = user.name;
+      } else if (guest) {
+        if (guest.wa) document.getElementById('co-wa').value = guest.wa;
+        if (guest.name) document.getElementById('co-name').value = guest.name;
+      }
+
+      // Check store status & prep time dynamically
+      const cfg = await KS.getConfig(true);
+      if (cfg.prep_time) {
+        document.getElementById('co-prep-note').textContent = `Siap sekitar ${cfg.prep_time} setelah pembayaran dikonfirmasi.`;
+        document.getElementById('co-info-note').textContent = `Pesanan dibuat setelah pembayaran dikonfirmasi. Siap sekitar ${cfg.prep_time}.`;
+      }
+      if (cfg.is_open === '0') {
+        storeOpen = false;
+        document.getElementById('co-closed-alert').classList.remove('hidden');
+        submitBtn.disabled = true;
+        submitBtn.className = 'w-full bg-gray-200 text-gray-500 py-3.5 rounded-xl font-bold text-sm cursor-not-allowed';
+        submitBtn.textContent = 'Counter Sedang Tutup';
+      }
 
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
+        if (!storeOpen) {
+          KS.showToast('Maaf, counter KEBAB SIMPANG sedang tutup sementara.', true);
+          return;
+        }
+
+        const { cart } = KS.getCartSummary();
+        if (cart.length === 0) {
+          renderSummary();
+          return;
+        }
+
         const wa = document.getElementById('co-wa').value.trim();
         const name = document.getElementById('co-name').value.trim();
         const notes = document.getElementById('co-notes').value.trim();
@@ -191,9 +258,8 @@
           return;
         }
 
-        const btn = document.getElementById('co-submit-btn');
-        btn.disabled = true;
-        btn.textContent = 'Membuat Pesanan...';
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Membuat Pesanan & QRIS...';
 
         const { ok, data } = await KS.apiFetch('/api/orders', {
           method: 'POST',
@@ -206,13 +272,14 @@
         });
 
         if (ok && data.success && data.order) {
+          KS.saveGuestProfile({ name: name || (user ? user.name : ''), wa });
           KS.clearCart();
           KS.addRecentOrder(data.order.order_no, wa);
           window.location.href = `/pembayaran?order=${encodeURIComponent(data.order.order_no)}`;
         } else {
           KS.showToast(data.message || 'Gagal membuat pesanan.', true);
-          btn.disabled = false;
-          btn.textContent = 'Lanjut Bayar dengan QRIS';
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Buat Pesanan & Bayar QRIS';
         }
       });
     });

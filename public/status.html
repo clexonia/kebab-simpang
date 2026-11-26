@@ -25,7 +25,13 @@
   </nav>
 
   <main class="max-w-2xl mx-auto px-4 sm:px-6 py-10 w-full flex-1 flex flex-col justify-center">
-    <div id="st-error" class="hidden bg-white rounded-3xl border border-gray-200 p-10 text-center space-y-4">
+    <!-- Loading State -->
+    <div id="st-loading" class="bg-white rounded-3xl border border-gray-200 p-12 text-center space-y-3 shadow-sm">
+      <div class="w-10 h-10 border-4 border-red-100 border-t-[#c92a2a] rounded-full animate-spin mx-auto"></div>
+      <div class="text-sm font-bold text-gray-900">Memuat status pesanan...</div>
+    </div>
+
+    <div id="st-error" class="hidden bg-white rounded-3xl border border-gray-200 p-10 text-center space-y-4 shadow-sm">
       <div class="text-base font-bold text-gray-900">Nomor Pesanan Tidak Ditemukan</div>
       <p class="text-xs text-gray-500">Silakan cek nomor pesananmu melalui halaman Lacak Pesanan.</p>
       <a href="/lacak" class="inline-block bg-[#c92a2a] text-white px-6 py-2.5 rounded-full text-xs font-bold">Cari Pesanan</a>
@@ -33,11 +39,11 @@
 
     <div id="st-card" class="hidden bg-white rounded-3xl border border-gray-200/90 p-7 sm:p-10 shadow-sm text-center">
       <div class="text-xs text-gray-500 font-medium">Nomor pesananmu</div>
-      <h1 id="st-order-no" class="text-4xl sm:text-5xl font-extrabold text-[#c92a2a] tracking-tight my-2">KS-0143</h1>
+      <h1 id="st-order-no" class="text-4xl sm:text-5xl font-extrabold text-[#c92a2a] tracking-tight my-2">—</h1>
 
       <div id="st-pill" class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-600 border border-blue-100 my-2">
         <span id="st-pill-dot" class="w-2 h-2 rounded-full bg-blue-500 animate-pulse"></span>
-        <span id="st-pill-text">Menunggu konfirmasi</span>
+        <span id="st-pill-text">Memuat...</span>
       </div>
 
       <div id="st-stepper-wrap" class="my-8 px-1 sm:px-4">
@@ -58,7 +64,10 @@
       </div>
 
       <div class="border-t border-gray-100 pt-6 text-left space-y-4">
-        <h3 class="font-bold text-gray-900 text-sm">Rincian pesanan</h3>
+        <div class="flex items-center justify-between text-xs">
+          <h3 class="font-bold text-gray-900 text-sm">Rincian pesanan</h3>
+          <span id="st-customer-label" class="text-gray-500 font-medium"></span>
+        </div>
         <div id="st-items" class="space-y-3"></div>
 
         <div id="st-notes-box" class="hidden bg-gray-50 rounded-xl p-3 text-xs text-gray-600">
@@ -91,6 +100,27 @@
     </div>
   </main>
 
+  <!-- Modal Konfirmasi Pembatalan Pesanan -->
+  <div id="st-cancel-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-3xl w-full max-w-sm p-6 shadow-2xl space-y-4 modal-card-anim">
+      <div class="w-12 h-12 rounded-2xl bg-red-50 text-[#c92a2a] flex items-center justify-center mx-auto">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+      </div>
+      <div class="text-center space-y-1.5">
+        <h3 class="font-extrabold text-base text-gray-900" id="st-cancel-modal-title">Batalkan Pesanan?</h3>
+        <p class="text-xs text-gray-500 leading-relaxed">Pesanan yang dibatalkan tidak akan diproses oleh counter KEBAB SIMPANG.</p>
+      </div>
+      <label class="bg-[#fcfaf6] border border-gray-200 rounded-2xl p-3.5 flex items-start gap-2.5 cursor-pointer text-xs">
+        <input type="checkbox" id="st-restore-cart" checked class="mt-0.5 w-4 h-4 rounded accent-[#c92a2a]">
+        <span class="text-gray-700 font-medium leading-snug">Kembalikan menu pesanan ini ke <strong>Keranjang</strong></span>
+      </label>
+      <div class="flex items-center gap-2.5 pt-1">
+        <button type="button" id="st-cancel-back" class="flex-1 border border-gray-300 hover:bg-gray-50 text-gray-700 py-2.5 rounded-xl text-xs font-bold">Batal</button>
+        <button type="button" id="st-cancel-confirm" class="flex-1 bg-[#c92a2a] hover:bg-[#b02222] text-white py-2.5 rounded-xl text-xs font-bold">Ya, Batalkan</button>
+      </div>
+    </div>
+  </div>
+
   <footer class="py-6 text-center text-xs text-gray-400">
     © 2026 KEBAB SIMPANG. Semua hak dilindungi.
   </footer>
@@ -99,11 +129,13 @@
   <script>
     document.addEventListener('DOMContentLoaded', async () => {
       const params = new URLSearchParams(window.location.search);
-      const orderNo = params.get('order');
+      const orderNo = (params.get('order') || '').trim();
+      const loadingBox = document.getElementById('st-loading');
       const errBox = document.getElementById('st-error');
       const card = document.getElementById('st-card');
 
       if (!orderNo) {
+        loadingBox.classList.add('hidden');
         errBox.classList.remove('hidden');
         return;
       }
@@ -129,6 +161,7 @@
       function render(order) {
         latestOrder = order;
         document.getElementById('st-order-no').textContent = order.order_no;
+        document.getElementById('st-customer-label').textContent = `Pemesan: ${order.customer_name || 'Pelanggan'}`;
         document.getElementById('st-total').textContent = KS.formatRupiah(order.total_amount);
         document.getElementById('st-breakdown').textContent = `${KS.formatRupiah(order.subtotal)} + ${KS.formatRupiah(order.unique_code)}`;
 
@@ -142,7 +175,7 @@
         document.getElementById('st-items').innerHTML = (order.items || []).map(it => `
           <div class="flex items-center justify-between text-xs gap-3">
             <div class="flex items-center gap-3 min-w-0">
-              <img src="${KS.escapeHtml(it.image)}" class="w-11 h-11 rounded-xl object-cover shrink-0 bg-gray-100">
+              <img src="${KS.escapeHtml(it.image)}" alt="${KS.escapeHtml(it.name)}" class="w-11 h-11 rounded-xl object-cover shrink-0 bg-gray-100">
               <div class="min-w-0">
                 <h4 class="font-bold text-gray-900 truncate">${KS.escapeHtml(it.name)}</h4>
                 <p class="text-gray-500 text-[11px] truncate">Jumlah: ${it.qty} · ${KS.escapeHtml(it.variant || '')}</p>
@@ -169,13 +202,15 @@
         if (order.status === 'Menunggu bayar') {
           pill.className = 'inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-semibold bg-red-50 text-red-600 border border-red-100 my-2';
           dot.className = 'w-2 h-2 rounded-full bg-red-500 animate-pulse';
-          pillTxt.textContent = 'Menunggu pembayaran';
+          pillTxt.textContent = order.proof_image ? 'Perlu unggah ulang bukti' : 'Menunggu pembayaran';
           fill.style.width = '0%';
-          document.getElementById('st-step-1').innerHTML = stepCircle('active', 1, 'Bukti<br>terkirim');
+          document.getElementById('st-step-1').innerHTML = stepCircle('active', 1, 'Menunggu<br>pembayaran');
           document.getElementById('st-step-2').innerHTML = stepCircle('idle', 2, 'Konfirmasi<br>pembayaran');
           document.getElementById('st-step-3').innerHTML = stepCircle('idle', 3, 'Pesanan<br>diproses');
           document.getElementById('st-step-4').innerHTML = stepCircle('idle', 4, 'Siap diambil');
-          calloutTxt.innerHTML = `Kamu belum mengunggah bukti pembayaran QRIS Dinamis sebesar <strong>${KS.formatRupiah(order.total_amount)}</strong>.`;
+          calloutTxt.innerHTML = order.proof_image
+            ? `Bukti pembayaran sebelumnya belum sesuai. Silakan klik <strong>Bayar QRIS Sekarang</strong> untuk mengunggah ulang bukti sebesar <strong>${KS.formatRupiah(order.total_amount)}</strong>.`
+            : `Kamu belum mengunggah bukti pembayaran QRIS Dinamis sebesar <strong>${KS.formatRupiah(order.total_amount)}</strong>.`;
           payBtn.href = `/pembayaran?order=${encodeURIComponent(order.order_no)}`;
           payBtn.classList.remove('hidden');
           cancelBtn.classList.remove('hidden');
@@ -228,17 +263,39 @@
         }
       }
 
-      document.getElementById('st-cancel-btn').addEventListener('click', async () => {
+      // Confirmation modal for Cancel on Status page
+      const cancelModal = document.getElementById('st-cancel-modal');
+      document.getElementById('st-cancel-btn').addEventListener('click', () => {
         if (!latestOrder) return;
-        const btn = document.getElementById('st-cancel-btn');
+        document.getElementById('st-cancel-modal-title').textContent = `Batalkan Pesanan #${latestOrder.order_no}?`;
+        cancelModal.classList.remove('hidden');
+      });
+      document.getElementById('st-cancel-back').addEventListener('click', () => cancelModal.classList.add('hidden'));
+      cancelModal.addEventListener('click', (e) => {
+        if (e.target === cancelModal) cancelModal.classList.add('hidden');
+      });
+
+      document.getElementById('st-cancel-confirm').addEventListener('click', async () => {
+        if (!latestOrder) return;
+        const btn = document.getElementById('st-cancel-confirm');
+        const shouldRestore = document.getElementById('st-restore-cart').checked;
         btn.disabled = true;
         btn.textContent = 'Membatalkan...';
+
         const { ok, data } = await KS.apiFetch(`/api/orders/${encodeURIComponent(latestOrder.order_no)}/cancel`, { method: 'POST' });
         btn.disabled = false;
-        btn.textContent = 'Batalkan Pesanan';
+        btn.textContent = 'Ya, Batalkan';
+        cancelModal.classList.add('hidden');
+
         if (ok && data.success) {
-          KS.showToast(`Pesanan #${latestOrder.order_no} berhasil dibatalkan.`);
-          render(data.order);
+          if (shouldRestore && Array.isArray(latestOrder.items) && latestOrder.items.length > 0) {
+            latestOrder.items.forEach(it => KS.addToCart(it));
+            KS.showToast(`Pesanan #${latestOrder.order_no} dibatalkan & item dikembalikan ke keranjang.`);
+            setTimeout(() => { window.location.href = '/checkout'; }, 450);
+          } else {
+            KS.showToast(`Pesanan #${latestOrder.order_no} berhasil dibatalkan.`);
+            render(data.order);
+          }
         } else {
           KS.showToast(data.message || 'Gagal membatalkan pesanan.', true);
         }
@@ -246,7 +303,9 @@
 
       async function loadOrder() {
         const { ok, data } = await KS.apiFetch(`/api/orders/${encodeURIComponent(orderNo)}`);
+        loadingBox.classList.add('hidden');
         if (!ok || !data.success || !data.order) {
+          KS.removeRecentOrder(orderNo);
           errBox.classList.remove('hidden');
           card.classList.add('hidden');
           return false;

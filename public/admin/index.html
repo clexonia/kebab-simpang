@@ -129,7 +129,7 @@
       KSAdmin.renderSidebar('orders');
       document.getElementById('admin-date-text').textContent = KSAdmin.formatIndoDate();
 
-      const tabs = ['Semua', 'Perlu konfirmasi', 'Diproses', 'Siap diambil', 'Selesai', 'Menunggu bayar'];
+      const tabs = ['Semua', 'Perlu konfirmasi', 'Diproses', 'Siap diambil', 'Selesai', 'Menunggu bayar', 'Dibatalkan'];
       let activeStatus = 'Semua';
       let allOrders = [];
 
@@ -184,7 +184,12 @@
         if (order.status === 'Dibatalkan') {
           return `<span class="text-xs text-gray-400">Dibatalkan</span>`;
         }
-        return `<span class="inline-block bg-gray-100 text-gray-400 px-3.5 py-1.5 rounded-full text-xs font-semibold">Menunggu</span>`;
+        return `
+          <div class="inline-flex items-center gap-1.5">
+            <span class="bg-gray-100 text-gray-500 px-3 py-1.5 rounded-full text-xs font-semibold">Menunggu</span>
+            <button type="button" data-advance="${order.order_no}" data-next="Dibatalkan" title="Batalkan pesanan belum dibayar" class="text-[11px] font-semibold text-red-500 hover:text-red-700 px-2 py-1 rounded-lg hover:bg-red-50">Batalkan</button>
+          </div>
+        `;
       }
 
       async function updateStatus(orderNo, nextStatus) {

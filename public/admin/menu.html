@@ -341,6 +341,7 @@
 
       // Menu Modal Wiring
       const menuModal = document.getElementById('menu-modal');
+      const presetSelect = document.getElementById('mm-preset-img');
       function openMenuModal(item = null) {
         document.getElementById('mm-title').textContent = item ? `Edit Menu: ${item.name}` : 'Tambah Menu Baru';
         document.getElementById('mm-id').value = item ? item.id : '';
@@ -350,6 +351,10 @@
         document.getElementById('mm-desc').value = item ? (item.description || '') : '';
         currentImageValue = item ? item.image : '/assets/images/kebab-large.jpg';
         document.getElementById('mm-img-preview').src = currentImageValue;
+        const knownPresets = Array.from(presetSelect.options).map(o => o.value);
+        if (knownPresets.includes(currentImageValue)) {
+          presetSelect.value = currentImageValue;
+        }
         menuModal.classList.remove('hidden');
       }
 

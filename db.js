@@ -12,6 +12,21 @@ function normalizeImgPath(img) {
   return '/' + img;
 }
 
+// Normalize Indonesian WhatsApp numbers ("0812...", "+62 812...", "62812...") -> "812..."
+function normalizeWaDigits(str) {
+  let d = String(str || '').replace(/\D/g, '');
+  if (d.startsWith('62')) d = d.slice(2);
+  else if (d.startsWith('0')) d = d.slice(1);
+  return d;
+}
+
+function matchesWaQuery(orderWa, queryWa) {
+  const q = normalizeWaDigits(queryWa);
+  const o = normalizeWaDigits(orderWa);
+  if (q.length < 6 || !o) return false;
+  return o.includes(q) || q.includes(o);
+}
+
 // Generate a clean, realistic SVG payment receipt Data URI for seeded historical orders
 function makeDemoReceiptSvg(orderNo, amountRp, senderWa, timeStr) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="420" height="520" viewBox="0 0 420 520">
@@ -26,9 +41,9 @@ function makeDemoReceiptSvg(orderNo, amountRp, senderWa, timeStr) {
     <text x="48" y="258" font-family="sans-serif" font-size="12" fill="#64748b">Merchant Tujuan</text>
     <text x="372" y="258" text-anchor="end" font-family="sans-serif" font-size="12" font-weight="bold" fill="#0f172a">KEBAB SIMPANG</text>
     <text x="48" y="292" font-family="sans-serif" font-size="12" fill="#64748b">Lokasi Merchant</text>
-    <text x="372" y="292" text-anchor="end" font-family="sans-serif" font-size="12" fill="#0f172a">Jakarta / Counter Utama</text>
+    <text x="372" y="292" text-anchor="end" font-family="sans-serif" font-size="12" fill="#0f172a">Counter Utama</text>
     <text x="48" y="326" font-family="sans-serif" font-size="12" fill="#64748b">Metode Pembayaran</text>
-    <text x="372" y="326" text-anchor="end" font-family="sans-serif" font-size="12" fill="#0f172a">QRIS Nasional</text>
+    <text x="372" y="326" text-anchor="end" font-family="sans-serif" font-size="12" fill="#0f172a">QRIS Dinamis</text>
     <text x="48" y="360" font-family="sans-serif" font-size="12" fill="#64748b">Pengirim / WA</text>
     <text x="372" y="360" text-anchor="end" font-family="sans-serif" font-size="12" fill="#0f172a">${senderWa}</text>
     <text x="48" y="394" font-family="sans-serif" font-size="12" fill="#64748b">No. Referensi Pesanan</text>
@@ -166,16 +181,29 @@ function getSeedOrders() {
       payment_method: 'QRIS',
       proof_image: null,
       status: 'Menunggu bayar',
-      created_at: new Date(Date.now() - 70 * 60 * 1000).toISOString()
+      created_at: new Date(Date.now() - 18 * 60 * 1000).toISOString()
     }
   ];
+}
+
+function nextOrderNoFromList(orderNos, minBase = 142) {
+  let maxNum = minBase;
+  (orderNos || []).forEach(no => {
+    const m = String(no).match(/KS-(\d+)/i);
+    if (m) {
+      const n = parseInt(m[1], 10);
+      if (n > maxNum) maxNum = n;
+    }
+  });
+  return 'KS-' + String(maxNum + 1).padStart(4, '0');
 }
 
 // ============================================================================
 // STORAGE ADAPTER SELECTION:
 // 1. Cloud Postgres (@neondatabase/serverless) if DATABASE_URL / POSTGRES_URL set
-// 2. Local SQLite (better-sqlite3) when running locally (non-Vercel)
-// 3. Writable /tmp JSON store fallback on Vercel if DATABASE_URL not yet set
+// 2. First-Party Vercel Cloud Blob (@vercel/blob) if BLOB_READ_WRITE_TOKEN set
+// 3. Local SQLite (better-sqlite3) when running locally (non-Vercel)
+// 4. Writable /tmp JSON store fallback
 // ============================================================================
 
 let adapter = null;
@@ -185,6 +213,9 @@ function getPostgresUrl() {
   return process.env.DATABASE_URL || process.env.POSTGRES_URL || '';
 }
 
+// ============================================================================
+// ADAPTER 1: CLOUD POSTGRES (@neondatabase/serverless)
+// ============================================================================
 async function createPostgresAdapter(connStr) {
   const { neon } = require('@neondatabase/serverless');
   const sql = neon(connStr);
@@ -250,7 +281,6 @@ async function createPostgresAdapter(connStr) {
     )
   `;
 
-  // Seed users
   const adminRows = await sql`SELECT id FROM ks_users WHERE LOWER(email) = 'admin@email.com' LIMIT 1`;
   if (adminRows.length === 0) {
     await sql`
@@ -266,7 +296,6 @@ async function createPostgresAdapter(connStr) {
     `;
   }
 
-  // Seed menu
   const menuCount = await sql`SELECT COUNT(*)::int AS cnt FROM ks_menu_items`;
   if (menuCount[0].cnt === 0) {
     for (const m of SEED_MENU) {
@@ -277,7 +306,6 @@ async function createPostgresAdapter(connStr) {
     }
   }
 
-  // Seed toppings
   const topCount = await sql`SELECT COUNT(*)::int AS cnt FROM ks_toppings`;
   if (topCount[0].cnt === 0) {
     for (const t of SEED_TOPPINGS) {
@@ -288,7 +316,6 @@ async function createPostgresAdapter(connStr) {
     }
   }
 
-  // Seed settings
   for (const [k, v] of Object.entries(DEFAULT_SETTINGS)) {
     await sql`
       INSERT INTO ks_settings (key, value)
@@ -297,7 +324,6 @@ async function createPostgresAdapter(connStr) {
     `;
   }
 
-  // Seed orders
   const ordCount = await sql`SELECT COUNT(*)::int AS cnt FROM ks_orders`;
   if (ordCount[0].cnt === 0) {
     for (const o of getSeedOrders().reverse()) {
@@ -424,27 +450,37 @@ async function createPostgresAdapter(connStr) {
       return rows.map(r => r.order_no);
     },
     async createOrder(orderData) {
-      const rows = await sql`
-        INSERT INTO ks_orders (
-          order_no, customer_name, customer_wa, notes, items_json,
-          subtotal, unique_code, total_amount, payment_method, status, user_id
-        ) VALUES (
-          ${orderData.order_no}, ${orderData.customer_name}, ${orderData.customer_wa},
-          ${orderData.notes}, ${JSON.stringify(orderData.items)},
-          ${orderData.subtotal}, ${orderData.unique_code}, ${orderData.total_amount},
-          'QRIS', 'Menunggu bayar', ${orderData.user_id || null}
-        )
-        RETURNING *
-      `;
-      return formatOrderRow(rows[0]);
+      for (let attempt = 0; attempt < 6; attempt++) {
+        const orderNos = await this.getAllOrderNumbers();
+        const orderNo = attempt === 0 && orderData.order_no
+          ? orderData.order_no
+          : nextOrderNoFromList(orderNos, 142 + attempt);
+        try {
+          const rows = await sql`
+            INSERT INTO ks_orders (
+              order_no, customer_name, customer_wa, notes, items_json,
+              subtotal, unique_code, total_amount, payment_method, status, user_id
+            ) VALUES (
+              ${orderNo}, ${orderData.customer_name}, ${orderData.customer_wa},
+              ${orderData.notes}, ${JSON.stringify(orderData.items)},
+              ${orderData.subtotal}, ${orderData.unique_code}, ${orderData.total_amount},
+              'QRIS', 'Menunggu bayar', ${orderData.user_id || null}
+            )
+            RETURNING *
+          `;
+          return formatOrderRow(rows[0]);
+        } catch (err) {
+          if (attempt === 5) throw err;
+        }
+      }
     },
     async getOrderByNo(orderNo) {
-      const cleanNo = orderNo.replace(/^#/, '').toUpperCase();
+      const cleanNo = String(orderNo || '').replace(/^#/, '').trim().toUpperCase();
       const rows = await sql`SELECT * FROM ks_orders WHERE UPPER(order_no) = ${cleanNo} LIMIT 1`;
       return rows[0] ? formatOrderRow(rows[0]) : null;
     },
     async updateOrderProof(orderNo, proofImage) {
-      const cleanNo = orderNo.replace(/^#/, '').toUpperCase();
+      const cleanNo = String(orderNo || '').replace(/^#/, '').trim().toUpperCase();
       const rows = await sql`
         UPDATE ks_orders
         SET proof_image = ${proofImage}, status = 'Perlu konfirmasi', updated_at = NOW()
@@ -454,7 +490,7 @@ async function createPostgresAdapter(connStr) {
       return rows[0] ? formatOrderRow(rows[0]) : null;
     },
     async updateOrderStatus(orderNo, status) {
-      const cleanNo = orderNo.replace(/^#/, '').toUpperCase();
+      const cleanNo = String(orderNo || '').replace(/^#/, '').trim().toUpperCase();
       const rows = await sql`
         UPDATE ks_orders
         SET status = ${status}, updated_at = NOW()
@@ -472,17 +508,396 @@ async function createPostgresAdapter(connStr) {
       const formatted = rows.map(formatOrderRow);
       return formatted.filter(o => {
         if (userId && Number(o.user_id) === Number(userId)) return true;
-        if (wa) {
-          const cleanQuery = wa.replace(/\D/g, '');
-          const cleanOrderWa = (o.customer_wa || '').replace(/\D/g, '');
-          if (cleanQuery.length >= 6 && cleanOrderWa.includes(cleanQuery)) return true;
-        }
+        if (wa && matchesWaQuery(o.customer_wa, wa)) return true;
         return false;
       });
     }
   };
 }
 
+// ============================================================================
+// ADAPTER 2: FIRST-PARTY VERCEL CLOUD BLOB (@vercel/blob)
+// Globally persistent across all serverless instances, regions & deployments!
+// Each order is stored atomically at `ks_v2/orders/KS-XXXX.json` with `useCache: false`
+// for instant read-after-write consistency and zero cross-order write contention.
+// ============================================================================
+async function createVercelBlobAdapter() {
+  const { put, get, list } = require('@vercel/blob');
+
+  const PREFIX = 'ks_v2';
+  const USERS_KEY = `${PREFIX}/users.json`;
+  const MENU_KEY = `${PREFIX}/menu.json`;
+  const TOPPINGS_KEY = `${PREFIX}/toppings.json`;
+  const SETTINGS_KEY = `${PREFIX}/settings.json`;
+  const ORDERS_PREFIX = `${PREFIX}/orders/`;
+
+  // ETag-validated memory cache for fast listOrders() while staying 100% strongly consistent
+  const orderEtagCache = new Map();
+
+  const blobToken = process.env.BLOB_READ_WRITE_TOKEN;
+
+  async function readJson(pathname) {
+    try {
+      const res = await get(pathname, { access: 'private', useCache: false, token: blobToken });
+      if (!res || res.statusCode !== 200 || !res.stream) return null;
+      const data = await new Response(res.stream).json();
+      return { data, etag: res.blob ? res.blob.etag : '' };
+    } catch (err) {
+      if (err && (err.name === 'BlobNotFoundError' || String(err.message).includes('not found'))) {
+        return null;
+      }
+      throw err;
+    }
+  }
+
+  async function writeJson(pathname, value, allowOverwrite = true) {
+    const res = await put(pathname, JSON.stringify(value), {
+      access: 'private',
+      addRandomSuffix: false,
+      allowOverwrite,
+      contentType: 'application/json',
+      token: blobToken
+    });
+    return res;
+  }
+
+  async function listAllOrderBlobs() {
+    const all = [];
+    let cursor;
+    do {
+      const page = await list({ prefix: ORDERS_PREFIX, limit: 1000, cursor, token: blobToken });
+      if (page && Array.isArray(page.blobs)) {
+        all.push(...page.blobs);
+      }
+      cursor = page && page.hasMore ? page.cursor : undefined;
+    } while (cursor);
+    return all;
+  }
+
+  // Bootstrap / Seed initial store if not yet initialized
+  const existingSettings = await readJson(SETTINGS_KEY);
+  if (!existingSettings) {
+    const seedUsers = [
+      {
+        id: 1,
+        name: 'Admin Kebab Simpang',
+        email: 'admin@email.com',
+        phone: '081200000000',
+        password: hashPassword('admin123'),
+        role: 'admin',
+        created_at: new Date().toISOString()
+      },
+      {
+        id: 2,
+        name: 'Budi Santoso',
+        email: 'budi@gmail.com',
+        phone: '081234567890',
+        password: hashPassword('budi123'),
+        role: 'customer',
+        created_at: new Date().toISOString()
+      }
+    ];
+    const seedMenu = SEED_MENU.map((m, i) => ({ id: i + 1, ...m }));
+    const seedToppings = SEED_TOPPINGS.map((t, i) => ({ id: i + 1, ...t }));
+
+    await Promise.all([
+      writeJson(USERS_KEY, seedUsers, true),
+      writeJson(MENU_KEY, seedMenu, true),
+      writeJson(TOPPINGS_KEY, seedToppings, true),
+      writeJson(SETTINGS_KEY, { ...DEFAULT_SETTINGS }, true)
+    ]);
+
+    const seedOrders = getSeedOrders().reverse();
+    await Promise.all(seedOrders.map((o, i) => {
+      const row = {
+        id: i + 1,
+        ...o,
+        items_json: JSON.stringify(o.items),
+        updated_at: o.created_at
+      };
+      return writeJson(`${ORDERS_PREFIX}${o.order_no.toUpperCase()}.json`, row, true);
+    }));
+  }
+
+  async function getUsersList() {
+    const r = await readJson(USERS_KEY);
+    return (r && Array.isArray(r.data)) ? r.data : [];
+  }
+
+  async function getMenuList() {
+    const r = await readJson(MENU_KEY);
+    return (r && Array.isArray(r.data)) ? r.data : [];
+  }
+
+  async function getToppingsList() {
+    const r = await readJson(TOPPINGS_KEY);
+    return (r && Array.isArray(r.data)) ? r.data : [];
+  }
+
+  async function fetchAllOrdersSorted() {
+    const blobs = await listAllOrderBlobs();
+    const concurrency = 15;
+    const rows = [];
+
+    for (let i = 0; i < blobs.length; i += concurrency) {
+      const chunk = blobs.slice(i, i + concurrency);
+      const loaded = await Promise.all(chunk.map(async (b) => {
+        const cached = orderEtagCache.get(b.pathname);
+        if (cached && cached.etag && cached.etag === b.etag) {
+          return cached.row;
+        }
+        const res = await readJson(b.pathname);
+        if (res && res.data) {
+          orderEtagCache.set(b.pathname, { etag: res.etag || b.etag, row: res.data });
+          return res.data;
+        }
+        return null;
+      }));
+      loaded.forEach(r => { if (r) rows.push(r); });
+    }
+
+    rows.sort((a, b) => {
+      const numA = parseInt(String(a.order_no || '').replace(/\D/g, ''), 10) || 0;
+      const numB = parseInt(String(b.order_no || '').replace(/\D/g, ''), 10) || 0;
+      if (numB !== numA) return numB - numA;
+      return String(b.created_at || '').localeCompare(String(a.created_at || ''));
+    });
+
+    return rows.map(formatOrderRow);
+  }
+
+  return {
+    type: 'vercel-blob',
+    async findUserByEmail(email) {
+      const users = await getUsersList();
+      return users.find(u => String(u.email).toLowerCase() === String(email).toLowerCase()) || null;
+    },
+    async findUserById(id) {
+      const users = await getUsersList();
+      const u = users.find(x => Number(x.id) === Number(id));
+      if (!u) return null;
+      const { password: _, ...safe } = u;
+      return safe;
+    },
+    async createUser({ name, email, phone, password, role = 'customer' }) {
+      const users = await getUsersList();
+      const id = users.reduce((m, x) => Math.max(m, Number(x.id) || 0), 0) + 1;
+      const hashed = password.startsWith('scrypt:') || password === 'google-oauth' ? password : hashPassword(password);
+      const user = {
+        id,
+        name,
+        email: email.toLowerCase(),
+        phone: phone || '',
+        password: hashed,
+        role,
+        created_at: new Date().toISOString()
+      };
+      users.push(user);
+      await writeJson(USERS_KEY, users, true);
+      const { password: _, ...safe } = user;
+      return safe;
+    },
+    async getMenu() {
+      const menu = await getMenuList();
+      return menu.map(m => ({ ...m, price: Number(m.price), is_available: Number(m.is_available), image: normalizeImgPath(m.image) }));
+    },
+    async createMenuItem({ name, category, price, description, image }) {
+      const menu = await getMenuList();
+      const id = menu.reduce((m, x) => Math.max(m, Number(x.id) || 0), 0) + 1;
+      const item = {
+        id,
+        name,
+        category,
+        price: Number(price),
+        description: description || '',
+        image: normalizeImgPath(image),
+        is_available: 1
+      };
+      menu.push(item);
+      await writeJson(MENU_KEY, menu, true);
+      return item;
+    },
+    async updateMenuItem(id, { name, category, price, description, image }) {
+      const menu = await getMenuList();
+      const idx = menu.findIndex(x => Number(x.id) === Number(id));
+      if (idx >= 0) {
+        menu[idx] = {
+          ...menu[idx],
+          name,
+          category,
+          price: Number(price),
+          description: description || '',
+          image: image ? normalizeImgPath(image) : menu[idx].image
+        };
+        await writeJson(MENU_KEY, menu, true);
+      }
+      return true;
+    },
+    async toggleMenuItem(id) {
+      const menu = await getMenuList();
+      const item = menu.find(x => Number(x.id) === Number(id));
+      if (!item) return null;
+      item.is_available = Number(item.is_available) === 1 ? 0 : 1;
+      await writeJson(MENU_KEY, menu, true);
+      return item.is_available;
+    },
+    async deleteMenuItem(id) {
+      const menu = await getMenuList();
+      const next = menu.filter(x => Number(x.id) !== Number(id));
+      await writeJson(MENU_KEY, next, true);
+      return true;
+    },
+    async getToppings() {
+      const listTop = await getToppingsList();
+      return listTop.map(t => ({ ...t, price: Number(t.price), is_available: Number(t.is_available) }));
+    },
+    async createTopping({ name, price }) {
+      const toppings = await getToppingsList();
+      const id = toppings.reduce((m, x) => Math.max(m, Number(x.id) || 0), 0) + 1;
+      const t = { id, name, price: Number(price), is_available: 1 };
+      toppings.push(t);
+      await writeJson(TOPPINGS_KEY, toppings, true);
+      return t;
+    },
+    async updateTopping(id, { name, price }) {
+      const toppings = await getToppingsList();
+      const t = toppings.find(x => Number(x.id) === Number(id));
+      if (t) {
+        t.name = name;
+        t.price = Number(price);
+        await writeJson(TOPPINGS_KEY, toppings, true);
+      }
+      return true;
+    },
+    async toggleTopping(id) {
+      const toppings = await getToppingsList();
+      const t = toppings.find(x => Number(x.id) === Number(id));
+      if (!t) return null;
+      t.is_available = Number(t.is_available) === 1 ? 0 : 1;
+      await writeJson(TOPPINGS_KEY, toppings, true);
+      return t.is_available;
+    },
+    async deleteTopping(id) {
+      const toppings = await getToppingsList();
+      const next = toppings.filter(x => Number(x.id) !== Number(id));
+      await writeJson(TOPPINGS_KEY, next, true);
+      return true;
+    },
+    async getSettings() {
+      const r = await readJson(SETTINGS_KEY);
+      const out = { ...DEFAULT_SETTINGS, ...((r && r.data) || {}) };
+      if (process.env.GOOGLE_CLIENT_ID && !out.google_client_id) {
+        out.google_client_id = process.env.GOOGLE_CLIENT_ID;
+      }
+      return out;
+    },
+    async updateSettings(updates) {
+      const current = await this.getSettings();
+      const next = { ...current };
+      for (const [k, v] of Object.entries(updates)) {
+        if (k in DEFAULT_SETTINGS) next[k] = String(v ?? '');
+      }
+      await writeJson(SETTINGS_KEY, next, true);
+      return next;
+    },
+    async getAllOrderNumbers() {
+      const blobs = await listAllOrderBlobs();
+      return blobs.map(b => path.basename(b.pathname, '.json'));
+    },
+    async createOrder(orderData) {
+      for (let attempt = 0; attempt < 8; attempt++) {
+        const orderNos = await this.getAllOrderNumbers();
+        const orderNo = (attempt === 0 && orderData.order_no)
+          ? orderData.order_no.toUpperCase()
+          : nextOrderNoFromList(orderNos, 142 + attempt);
+
+        const numId = parseInt(orderNo.replace(/\D/g, ''), 10) || Date.now();
+        const now = new Date().toISOString();
+        const row = {
+          id: numId,
+          order_no: orderNo,
+          customer_name: orderData.customer_name,
+          customer_wa: orderData.customer_wa,
+          notes: orderData.notes,
+          items_json: JSON.stringify(orderData.items),
+          subtotal: orderData.subtotal,
+          unique_code: orderData.unique_code,
+          total_amount: orderData.total_amount,
+          payment_method: 'QRIS',
+          proof_image: null,
+          status: 'Menunggu bayar',
+          user_id: orderData.user_id || null,
+          created_at: now,
+          updated_at: now
+        };
+
+        const blobKey = `${ORDERS_PREFIX}${orderNo}.json`;
+        try {
+          // allowOverwrite: false guarantees atomic creation — never overwrites a concurrent order!
+          const saved = await writeJson(blobKey, row, false);
+          orderEtagCache.set(blobKey, { etag: saved.etag, row });
+          return formatOrderRow(row);
+        } catch (err) {
+          if (attempt === 7) throw err;
+        }
+      }
+    },
+    async getOrderByNo(orderNo) {
+      const cleanNo = String(orderNo || '').replace(/^#/, '').trim().toUpperCase();
+      if (!cleanNo) return null;
+      const blobKey = `${ORDERS_PREFIX}${cleanNo}.json`;
+      const res = await readJson(blobKey);
+      if (!res || !res.data) return null;
+      orderEtagCache.set(blobKey, { etag: res.etag, row: res.data });
+      return formatOrderRow(res.data);
+    },
+    async updateOrderProof(orderNo, proofImage) {
+      const cleanNo = String(orderNo || '').replace(/^#/, '').trim().toUpperCase();
+      const blobKey = `${ORDERS_PREFIX}${cleanNo}.json`;
+      const res = await readJson(blobKey);
+      if (!res || !res.data) return null;
+      const updated = {
+        ...res.data,
+        proof_image: proofImage,
+        status: 'Perlu konfirmasi',
+        updated_at: new Date().toISOString()
+      };
+      const saved = await writeJson(blobKey, updated, true);
+      orderEtagCache.set(blobKey, { etag: saved.etag, row: updated });
+      return formatOrderRow(updated);
+    },
+    async updateOrderStatus(orderNo, status) {
+      const cleanNo = String(orderNo || '').replace(/^#/, '').trim().toUpperCase();
+      const blobKey = `${ORDERS_PREFIX}${cleanNo}.json`;
+      const res = await readJson(blobKey);
+      if (!res || !res.data) return null;
+      const updated = {
+        ...res.data,
+        status,
+        updated_at: new Date().toISOString()
+      };
+      const saved = await writeJson(blobKey, updated, true);
+      orderEtagCache.set(blobKey, { etag: saved.etag, row: updated });
+      return formatOrderRow(updated);
+    },
+    async listOrders({ status, search } = {}) {
+      const orders = await fetchAllOrdersSorted();
+      return filterOrdersInMemory(orders, { status, search });
+    },
+    async listCustomerOrders({ wa, userId }) {
+      const orders = await fetchAllOrdersSorted();
+      return orders.filter(o => {
+        if (userId && Number(o.user_id) === Number(userId)) return true;
+        if (wa && matchesWaQuery(o.customer_wa, wa)) return true;
+        return false;
+      });
+    }
+  };
+}
+
+// ============================================================================
+// ADAPTER 3: LOCAL SQLITE (better-sqlite3)
+// ============================================================================
 function createSqliteAdapter() {
   const Database = require('better-sqlite3');
   const dbPath = path.join(__dirname, 'database.sqlite');
@@ -559,7 +974,6 @@ function createSqliteAdapter() {
     const ins = sqlite.prepare('INSERT INTO menu_items (name, category, price, description, image, is_available) VALUES (?, ?, ?, ?, ?, ?)');
     SEED_MENU.forEach(m => ins.run(m.name, m.category, m.price, m.description, m.image, m.is_available));
   } else {
-    // Normalize any legacy relative image paths
     const allMenu = sqlite.prepare('SELECT id, image FROM menu_items').all();
     const updImg = sqlite.prepare('UPDATE menu_items SET image = ? WHERE id = ?');
     allMenu.forEach(m => {
@@ -588,14 +1002,6 @@ function createSqliteAdapter() {
         o.order_no, o.customer_name, o.customer_wa, o.notes, JSON.stringify(o.items),
         o.subtotal, o.unique_code, o.total_amount, o.payment_method, o.proof_image, o.status, o.created_at
       );
-    });
-  } else {
-    // Replace old demo-proof.jpg (which was accidentally copied from qris-code.jpg!) with realistic SVG receipt
-    const legacyProofs = sqlite.prepare("SELECT id, order_no, total_amount, customer_wa FROM orders WHERE proof_image LIKE '%demo-proof.jpg'").all();
-    const updProof = sqlite.prepare('UPDATE orders SET proof_image = ? WHERE id = ?');
-    legacyProofs.forEach(o => {
-      const rp = 'Rp ' + Number(o.total_amount).toLocaleString('id-ID');
-      updProof.run(makeDemoReceiptSvg(o.order_no, rp, o.customer_wa, '12:30 WIB'), o.id);
     });
   }
 
@@ -690,13 +1096,15 @@ function createSqliteAdapter() {
       return sqlite.prepare('SELECT order_no FROM orders').all().map(r => r.order_no);
     },
     async createOrder(orderData) {
+      const orderNos = await this.getAllOrderNumbers();
+      const orderNo = orderData.order_no || nextOrderNoFromList(orderNos, 142);
       const res = sqlite.prepare(`
         INSERT INTO orders (
           order_no, customer_name, customer_wa, notes, items_json,
           subtotal, unique_code, total_amount, payment_method, status, user_id
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'QRIS', 'Menunggu bayar', ?)
       `).run(
-        orderData.order_no, orderData.customer_name, orderData.customer_wa,
+        orderNo, orderData.customer_name, orderData.customer_wa,
         orderData.notes, JSON.stringify(orderData.items),
         orderData.subtotal, orderData.unique_code, orderData.total_amount,
         orderData.user_id || null
@@ -704,12 +1112,12 @@ function createSqliteAdapter() {
       return formatOrderRow(sqlite.prepare('SELECT * FROM orders WHERE id = ?').get(res.lastInsertRowid));
     },
     async getOrderByNo(orderNo) {
-      const cleanNo = orderNo.replace(/^#/, '').toUpperCase();
+      const cleanNo = String(orderNo || '').replace(/^#/, '').trim().toUpperCase();
       const row = sqlite.prepare('SELECT * FROM orders WHERE UPPER(order_no) = ?').get(cleanNo);
       return row ? formatOrderRow(row) : null;
     },
     async updateOrderProof(orderNo, proofImage) {
-      const cleanNo = orderNo.replace(/^#/, '').toUpperCase();
+      const cleanNo = String(orderNo || '').replace(/^#/, '').trim().toUpperCase();
       sqlite.prepare(`
         UPDATE orders
         SET proof_image = ?, status = 'Perlu konfirmasi', updated_at = CURRENT_TIMESTAMP
@@ -719,7 +1127,7 @@ function createSqliteAdapter() {
       return row ? formatOrderRow(row) : null;
     },
     async updateOrderStatus(orderNo, status) {
-      const cleanNo = orderNo.replace(/^#/, '').toUpperCase();
+      const cleanNo = String(orderNo || '').replace(/^#/, '').trim().toUpperCase();
       sqlite.prepare('UPDATE orders SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE UPPER(order_no) = ?').run(status, cleanNo);
       const row = sqlite.prepare('SELECT * FROM orders WHERE UPPER(order_no) = ?').get(cleanNo);
       return row ? formatOrderRow(row) : null;
@@ -732,17 +1140,16 @@ function createSqliteAdapter() {
       const rows = sqlite.prepare('SELECT * FROM orders ORDER BY id DESC').all().map(formatOrderRow);
       return rows.filter(o => {
         if (userId && Number(o.user_id) === Number(userId)) return true;
-        if (wa) {
-          const cleanQuery = wa.replace(/\D/g, '');
-          const cleanOrderWa = (o.customer_wa || '').replace(/\D/g, '');
-          if (cleanQuery.length >= 6 && cleanOrderWa.includes(cleanQuery)) return true;
-        }
+        if (wa && matchesWaQuery(o.customer_wa, wa)) return true;
         return false;
       });
     }
   };
 }
 
+// ============================================================================
+// ADAPTER 4: WRITABLE /TMP JSON FALLBACK
+// ============================================================================
 function createTmpJsonAdapter() {
   const filePath = path.join(os.tmpdir(), 'kebab_simpang_store.json');
   function load() {
@@ -886,10 +1293,11 @@ function createTmpJsonAdapter() {
     async createOrder(orderData) {
       const s = load();
       const id = (s.orders.reduce((m, x) => Math.max(m, x.id), 0)) + 1;
+      const orderNo = orderData.order_no || nextOrderNoFromList(s.orders.map(o => o.order_no), 142);
       const now = new Date().toISOString();
       const row = {
         id,
-        order_no: orderData.order_no,
+        order_no: orderNo,
         customer_name: orderData.customer_name,
         customer_wa: orderData.customer_wa,
         notes: orderData.notes,
@@ -909,13 +1317,13 @@ function createTmpJsonAdapter() {
       return formatOrderRow(row);
     },
     async getOrderByNo(orderNo) {
-      const cleanNo = orderNo.replace(/^#/, '').toUpperCase();
+      const cleanNo = String(orderNo || '').replace(/^#/, '').trim().toUpperCase();
       const row = load().orders.find(o => o.order_no.toUpperCase() === cleanNo);
       return row ? formatOrderRow(row) : null;
     },
     async updateOrderProof(orderNo, proofImage) {
       const s = load();
-      const cleanNo = orderNo.replace(/^#/, '').toUpperCase();
+      const cleanNo = String(orderNo || '').replace(/^#/, '').trim().toUpperCase();
       const row = s.orders.find(o => o.order_no.toUpperCase() === cleanNo);
       if (!row) return null;
       row.proof_image = proofImage;
@@ -926,7 +1334,7 @@ function createTmpJsonAdapter() {
     },
     async updateOrderStatus(orderNo, status) {
       const s = load();
-      const cleanNo = orderNo.replace(/^#/, '').toUpperCase();
+      const cleanNo = String(orderNo || '').replace(/^#/, '').trim().toUpperCase();
       const row = s.orders.find(o => o.order_no.toUpperCase() === cleanNo);
       if (!row) return null;
       row.status = status;
@@ -942,11 +1350,7 @@ function createTmpJsonAdapter() {
       const rows = [...load().orders].sort((a, b) => b.id - a.id).map(formatOrderRow);
       return rows.filter(o => {
         if (userId && Number(o.user_id) === Number(userId)) return true;
-        if (wa) {
-          const cleanQuery = wa.replace(/\D/g, '');
-          const cleanOrderWa = (o.customer_wa || '').replace(/\D/g, '');
-          if (cleanQuery.length >= 6 && cleanOrderWa.includes(cleanQuery)) return true;
-        }
+        if (wa && matchesWaQuery(o.customer_wa, wa)) return true;
         return false;
       });
     }
@@ -990,6 +1394,7 @@ function filterOrdersInMemory(orders, { status, search } = {}) {
     out = out.filter(o =>
       o.order_no.toLowerCase().includes(q) ||
       (o.customer_wa || '').toLowerCase().includes(q) ||
+      matchesWaQuery(o.customer_wa, q) ||
       (o.customer_name || '').toLowerCase().includes(q) ||
       (o.notes || '').toLowerCase().includes(q)
     );
@@ -1001,24 +1406,34 @@ async function getDb() {
   if (adapter) return adapter;
   if (!initPromise) {
     initPromise = (async () => {
-      const pgUrl = getPostgresUrl();
-      if (pgUrl) {
-        console.log('[DB] Using Cloud Postgres (Neon/Vercel)');
-        adapter = await createPostgresAdapter(pgUrl);
-        return adapter;
-      }
-      if (!process.env.VERCEL) {
-        try {
-          adapter = createSqliteAdapter();
-          console.log('[DB] Using Local SQLite (database.sqlite)');
+      try {
+        const pgUrl = getPostgresUrl();
+        if (pgUrl) {
+          console.log('[DB] Using Cloud Postgres (Neon/Vercel)');
+          adapter = await createPostgresAdapter(pgUrl);
           return adapter;
-        } catch (err) {
-          console.warn('[DB] SQLite unavailable, falling back to JSON store:', err.message);
         }
+        if (process.env.BLOB_READ_WRITE_TOKEN) {
+          console.log('[DB] Using Persistent Vercel Cloud Blob Store');
+          adapter = await createVercelBlobAdapter();
+          return adapter;
+        }
+        if (!process.env.VERCEL) {
+          try {
+            adapter = createSqliteAdapter();
+            console.log('[DB] Using Local SQLite (database.sqlite)');
+            return adapter;
+          } catch (err) {
+            console.warn('[DB] SQLite unavailable, falling back to JSON store:', err.message);
+          }
+        }
+        console.log('[DB] Using Serverless /tmp JSON Store');
+        adapter = createTmpJsonAdapter();
+        return adapter;
+      } catch (err) {
+        initPromise = null;
+        throw err;
       }
-      console.log('[DB] Using Serverless /tmp JSON Store');
-      adapter = createTmpJsonAdapter();
-      return adapter;
     })();
   }
   return initPromise;
@@ -1028,5 +1443,6 @@ module.exports = {
   getDb,
   hashPassword,
   verifyPassword,
-  normalizeImgPath
+  normalizeImgPath,
+  normalizeWaDigits
 };

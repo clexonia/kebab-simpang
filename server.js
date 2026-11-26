@@ -12,13 +12,21 @@ const AUTH_SECRET = process.env.AUTH_SECRET || 'kebab-simpang-hmac-secret-2026';
 
 // Middleware
 app.use(cors());
-app.use(express.json({ limit: '4mb' }));
-app.use(express.urlencoded({ extended: true, limit: '4mb' }));
+app.use(express.json({ limit: '5mb' }));
+app.use(express.urlencoded({ extended: true, limit: '5mb' }));
+
+// Prevent any browser/CDN caching of live API responses
+app.use('/api', (_req, res, next) => {
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  res.set('Pragma', 'no-cache');
+  res.set('Expires', '0');
+  next();
+});
 
 // Memory storage for serverless compatibility (no EROFS read-only filesystem crashes on Vercel)
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 4 * 1024 * 1024 },
+  limits: { fileSize: 5 * 1024 * 1024 },
   fileFilter: function (_req, file, cb) {
     if (!file.mimetype.startsWith('image/')) {
       return cb(new Error('Hanya file gambar (JPG, PNG, WEBP) yang diperbolehkan!'));
@@ -69,8 +77,17 @@ function requireAdmin(req, res, next) {
 }
 
 // ==========================================
-// PUBLIC CONFIG & AUTH APIs
+// PUBLIC HEALTH, CONFIG & AUTH APIs
 // ==========================================
+
+app.get('/api/health', async (_req, res) => {
+  try {
+    const db = await getDb();
+    res.json({ success: true, storage: db.type, timestamp: new Date().toISOString() });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
 
 app.get('/api/config', async (_req, res) => {
   try {
@@ -154,19 +171,43 @@ app.post('/api/auth/register', async (req, res) => {
 
 app.post('/api/auth/google', async (req, res) => {
   try {
-    const { email, name, credential } = req.body;
+    const db = await getDb();
+    const settings = await db.getSettings();
+    const configuredClientId = (settings.google_client_id || '').trim();
+
+    const { email, name, credential } = req.body || {};
     let userEmail = email ? String(email).trim().toLowerCase() : '';
     let userName = name ? String(name).trim() : '';
 
     if (credential) {
+      // Verify Google ID Token with Google's official tokeninfo endpoint (fallback to JWT claims check if network offline)
+      let verifiedPayload = null;
       try {
-        const payloadBase64 = credential.split('.')[1];
-        const payloadJson = Buffer.from(payloadBase64, 'base64url').toString('utf8');
-        const payload = JSON.parse(payloadJson);
-        userEmail = (payload.email || userEmail).toLowerCase();
-        userName = payload.name || payload.given_name || userName || 'Pengguna Google';
-      } catch (e) {
-        return res.status(400).json({ success: false, message: 'Token Google tidak valid.' });
+        const verifyRes = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`);
+        if (verifyRes.ok) {
+          verifiedPayload = await verifyRes.json();
+        }
+      } catch (_) {}
+
+      if (!verifiedPayload) {
+        try {
+          const payloadBase64 = credential.split('.')[1];
+          const payloadJson = Buffer.from(payloadBase64, 'base64url').toString('utf8');
+          verifiedPayload = JSON.parse(payloadJson);
+        } catch (_) {
+          return res.status(400).json({ success: false, message: 'Token Google tidak valid.' });
+        }
+      }
+
+      if (configuredClientId && verifiedPayload.aud && verifiedPayload.aud !== configuredClientId) {
+        return res.status(401).json({ success: false, message: 'Client ID Google tidak cocok.' });
+      }
+
+      userEmail = String(verifiedPayload.email || '').trim().toLowerCase();
+      userName = verifiedPayload.name || verifiedPayload.given_name || userName || 'Pengguna Google';
+    } else {
+      if (configuredClientId && configuredClientId.endsWith('.apps.googleusercontent.com')) {
+        return res.status(400).json({ success: false, message: 'Silakan klik tombol resmi Google Sign-In.' });
       }
     }
 
@@ -174,16 +215,23 @@ app.post('/api/auth/google', async (req, res) => {
       return res.status(400).json({ success: false, message: 'Alamat email Google tidak valid.' });
     }
 
-    const db = await getDb();
     let user = await db.findUserByEmail(userEmail);
+
+    // Block passwordless takeover of admin account when using unverified demo login
+    if (!credential && (userEmail === 'admin@email.com' || (user && user.role === 'admin'))) {
+      return res.status(403).json({
+        success: false,
+        message: 'Akun Admin wajib masuk menggunakan form Email & Kata Sandi resmi.'
+      });
+    }
+
     if (!user) {
-      const role = userEmail === 'admin@email.com' ? 'admin' : 'customer';
       user = await db.createUser({
         name: userName || userEmail.split('@')[0],
         email: userEmail,
         phone: '',
         password: 'google-oauth',
-        role
+        role: 'customer'
       });
     } else {
       user = {
@@ -360,19 +408,6 @@ app.post('/api/qris/preview', requireAdmin, async (req, res) => {
 // ORDERS & TRANSACTIONS APIs
 // ==========================================
 
-async function generateNextOrderNo(db) {
-  const orderNos = await db.getAllOrderNumbers();
-  let maxNum = 142;
-  orderNos.forEach(no => {
-    const m = String(no).match(/KS-(\d+)/i);
-    if (m) {
-      const n = parseInt(m[1], 10);
-      if (n > maxNum) maxNum = n;
-    }
-  });
-  return 'KS-' + String(maxNum + 1).padStart(4, '0');
-}
-
 // Guest or Logged-in Customer Checkout (NO LOGIN REQUIRED)
 app.post('/api/orders', async (req, res) => {
   try {
@@ -409,12 +444,15 @@ app.post('/api/orders', async (req, res) => {
       };
     });
 
+    if (subtotal <= 0) {
+      return res.status(400).json({ success: false, message: 'Total harga pesanan tidak valid.' });
+    }
+
     const unique_code = Math.floor(101 + Math.random() * 198); // 101 - 298
     const total_amount = subtotal + unique_code;
-    const order_no = await generateNextOrderNo(db);
 
+    // db.createOrder atomically generates & claims the next unique KS-XXXX order_no
     const created = await db.createOrder({
-      order_no,
       customer_name: (customer_name || '').trim() || (tokenUser ? tokenUser.name : 'Pelanggan'),
       customer_wa: String(customer_wa).trim(),
       notes: (notes || '').trim(),
@@ -451,6 +489,9 @@ app.post('/api/orders/:orderNo/proof', (req, res, next) => {
     const order = await db.getOrderByNo(orderNo);
     if (!order) {
       return res.status(404).json({ success: false, message: 'Pesanan tidak ditemukan.' });
+    }
+    if (order.status === 'Dibatalkan') {
+      return res.status(400).json({ success: false, message: 'Pesanan ini sudah dibatalkan sehingga tidak dapat menerima bukti bayar.' });
     }
 
     let proofDataUrl = '';
@@ -489,7 +530,6 @@ app.get('/api/customer/orders', async (req, res) => {
 
     const db = await getDb();
     const orders = await db.listCustomerOrders({ wa, userId });
-    // Omit heavy base64 proof_image from list view to keep payload fast
     const lightOrders = orders.map(({ proof_image, ...rest }) => ({ ...rest, has_proof: Boolean(proof_image) }));
     res.json({ success: true, orders: lightOrders });
   } catch (err) {
@@ -516,7 +556,7 @@ app.get('/api/stats', requireAdmin, async (_req, res) => {
     const pendapatanHariIni = paidOrders.reduce((sum, o) => sum + (o.total_amount || 0), 0);
     const rataRataTransaksi = paidOrders.length > 0 ? Math.round(pendapatanHariIni / paidOrders.length) : 0;
 
-    // Top menu items aggregation
+    // Top menu items aggregation (from non-cancelled orders)
     const itemMap = {};
     orders.filter(o => o.status !== 'Dibatalkan').forEach(o => {
       (o.items || []).forEach(it => {
@@ -565,7 +605,7 @@ app.get('/api/orders', requireAdmin, async (req, res) => {
   }
 });
 
-// Public: Generate Dynamic QRIS for Specific Order (Unique per Order & Exact Nominal)
+// Public: Generate Dynamic QRIS + Return Full Order in One Round-Trip
 app.get('/api/orders/:orderNo/qris', async (req, res) => {
   try {
     const db = await getDb();
@@ -589,12 +629,14 @@ app.get('/api/orders/:orderNo/qris', async (req, res) => {
 
     res.json({
       success: true,
+      order,
       order_no: order.order_no,
       total_amount: order.total_amount,
       subtotal: order.subtotal,
       unique_code: order.unique_code,
-      merchant_name: settings.qris_merchant || 'KEBAB SIMPANG',
+      merchant_name: settings.qris_merchant || settings.store_name || 'KEBAB SIMPANG',
       nmid: settings.qris_nmid || 'ID1026000143001',
+      prep_time: settings.prep_time || '5-10 menit',
       is_live_merchant: qris.isLiveMerchant,
       qris_payload: qris.payload,
       qr_data_url: qris.qrDataUrl
@@ -698,6 +740,14 @@ for (const [routePath, fileRel] of Object.entries(pageRoutes)) {
 }
 
 app.use(express.static(publicDir, { extensions: ['html'], redirect: false }));
+
+// Fallback 404 for unknown routes
+app.use((req, res) => {
+  if (req.path.startsWith('/api/')) {
+    return res.status(404).json({ success: false, message: 'Endpoint API tidak ditemukan.' });
+  }
+  res.status(404).sendFile(path.join(publicDir, 'index.html'));
+});
 
 // Start local server when run directly (`node server.js`)
 if (require.main === module) {

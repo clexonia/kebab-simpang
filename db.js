@@ -863,7 +863,11 @@ function createTmpJsonAdapter() {
     },
     async getSettings() {
       const s = load();
-      return { ...DEFAULT_SETTINGS, ...(s.settings || {}) };
+      const out = { ...DEFAULT_SETTINGS, ...(s.settings || {}) };
+      if (process.env.GOOGLE_CLIENT_ID && !out.google_client_id) {
+        out.google_client_id = process.env.GOOGLE_CLIENT_ID;
+      }
+      return out;
     },
     async updateSettings(updates) {
       const s = load();

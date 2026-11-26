@@ -234,7 +234,25 @@
       const cfg = await KS.getConfig();
       const clientId = (cfg.google_client_id || '').trim();
 
-      if (clientId && clientId.endsWith('.apps.googleusercontent.com') && window.google && window.google.accounts) {
+      function waitForGoogleScript(timeoutMs = 5000) {
+        return new Promise((resolve) => {
+          if (window.google && window.google.accounts && window.google.accounts.id) {
+            return resolve(true);
+          }
+          const start = Date.now();
+          const timer = setInterval(() => {
+            if (window.google && window.google.accounts && window.google.accounts.id) {
+              clearInterval(timer);
+              resolve(true);
+            } else if (Date.now() - start > timeoutMs) {
+              clearInterval(timer);
+              resolve(false);
+            }
+          }, 100);
+        });
+      }
+
+      if (clientId && clientId.endsWith('.apps.googleusercontent.com') && await waitForGoogleScript()) {
         document.getElementById('custom-google-btn').classList.add('hidden');
         const gsiContainer = document.getElementById('gsi-button-container');
         gsiContainer.classList.remove('hidden');

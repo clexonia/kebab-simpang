@@ -12,7 +12,6 @@
 </head>
 <body class="min-h-screen flex flex-col justify-between selection:bg-red-100 selection:text-red-900">
 
-  <!-- Header (Matches PDF Page 5) -->
   <nav class="w-full bg-white border-b border-gray-200/80">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 h-20 flex items-center justify-between">
       <a href="/" class="flex items-center gap-3">
@@ -41,8 +40,7 @@
         <span id="st-pill-text">Menunggu konfirmasi</span>
       </div>
 
-      <!-- 4-Stage Stepper (Matches PDF Page 5) -->
-      <div class="my-8 px-1 sm:px-4">
+      <div id="st-stepper-wrap" class="my-8 px-1 sm:px-4">
         <div class="grid grid-cols-4 relative">
           <div class="absolute top-3.5 left-[12.5%] right-[12.5%] h-[2px] bg-gray-200 z-0">
             <div id="st-line-fill" class="h-full bg-emerald-600 transition-all duration-500" style="width: 33%;"></div>
@@ -54,13 +52,11 @@
         </div>
       </div>
 
-      <!-- Dynamic Info Callout -->
       <div id="st-callout" class="bg-[#fef3c7]/80 border border-[#fde68a] rounded-2xl p-4 text-xs text-[#854d0e] text-left flex items-start gap-3 my-6">
         <span class="w-2 h-2 rounded-full bg-amber-500 shrink-0 mt-1"></span>
         <p id="st-callout-text" class="leading-relaxed"></p>
       </div>
 
-      <!-- Rincian Pesanan -->
       <div class="border-t border-gray-100 pt-6 text-left space-y-4">
         <h3 class="font-bold text-gray-900 text-sm">Rincian pesanan</h3>
         <div id="st-items" class="space-y-3"></div>
@@ -75,7 +71,7 @@
             <span id="st-breakdown"></span>
           </div>
           <div class="flex items-center justify-between pt-1">
-            <span class="font-bold text-sm text-gray-900">Total dibayar</span>
+            <span class="font-bold text-sm text-gray-900">Total tagihan</span>
             <span id="st-total" class="font-extrabold text-lg text-[#c92a2a]"></span>
           </div>
         </div>
@@ -83,8 +79,11 @@
 
       <div class="pt-7 flex flex-wrap items-center justify-center gap-3">
         <a id="st-pay-now-btn" href="#" class="hidden bg-[#c92a2a] hover:bg-[#b02222] text-white px-7 py-2.5 rounded-full font-bold text-sm transition-all shadow-sm">
-          Upload Bukti Bayar Sekarang
+          Bayar QRIS Sekarang
         </a>
+        <button type="button" id="st-cancel-btn" class="hidden border border-red-200 hover:bg-red-50 text-red-600 px-6 py-2.5 rounded-full font-bold text-sm transition-all">
+          Batalkan Pesanan
+        </button>
         <a href="/menu" class="border-2 border-[#c92a2a] text-[#c92a2a] hover:bg-red-50 px-8 py-2.5 rounded-full font-bold text-sm transition-all">
           Pesan Lagi
         </a>
@@ -109,6 +108,7 @@
         return;
       }
 
+      let latestOrder = null;
       const checkSvg = `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>`;
 
       function stepCircle(state, num, labelHtml) {
@@ -127,6 +127,7 @@
       }
 
       function render(order) {
+        latestOrder = order;
         document.getElementById('st-order-no').textContent = order.order_no;
         document.getElementById('st-total').textContent = KS.formatRupiah(order.total_amount);
         document.getElementById('st-breakdown').textContent = `${KS.formatRupiah(order.subtotal)} + ${KS.formatRupiah(order.unique_code)}`;
@@ -155,11 +156,15 @@
         const dot = document.getElementById('st-pill-dot');
         const pillTxt = document.getElementById('st-pill-text');
         const fill = document.getElementById('st-line-fill');
+        const stepperWrap = document.getElementById('st-stepper-wrap');
         const calloutTxt = document.getElementById('st-callout-text');
         const payBtn = document.getElementById('st-pay-now-btn');
+        const cancelBtn = document.getElementById('st-cancel-btn');
         const masked = maskWa(order.customer_wa);
 
         payBtn.classList.add('hidden');
+        cancelBtn.classList.add('hidden');
+        stepperWrap.classList.remove('hidden');
 
         if (order.status === 'Menunggu bayar') {
           pill.className = 'inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-semibold bg-red-50 text-red-600 border border-red-100 my-2';
@@ -170,9 +175,10 @@
           document.getElementById('st-step-2').innerHTML = stepCircle('idle', 2, 'Konfirmasi<br>pembayaran');
           document.getElementById('st-step-3').innerHTML = stepCircle('idle', 3, 'Pesanan<br>diproses');
           document.getElementById('st-step-4').innerHTML = stepCircle('idle', 4, 'Siap diambil');
-          calloutTxt.innerHTML = `Kamu belum mengunggah bukti pembayaran QRIS. Silakan selesaikan pembayaran sebesar <strong>${KS.formatRupiah(order.total_amount)}</strong> terlebih dahulu.`;
+          calloutTxt.innerHTML = `Kamu belum mengunggah bukti pembayaran QRIS Dinamis sebesar <strong>${KS.formatRupiah(order.total_amount)}</strong>.`;
           payBtn.href = `/pembayaran?order=${encodeURIComponent(order.order_no)}`;
           payBtn.classList.remove('hidden');
+          cancelBtn.classList.remove('hidden');
         } else if (order.status === 'Perlu konfirmasi') {
           pill.className = 'inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-600 border border-blue-100 my-2';
           dot.className = 'w-2 h-2 rounded-full bg-blue-500 animate-pulse';
@@ -216,11 +222,27 @@
         } else {
           pill.className = 'inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-semibold bg-gray-100 text-gray-600 border border-gray-200 my-2';
           dot.className = 'w-2 h-2 rounded-full bg-gray-400';
-          pillTxt.textContent = order.status;
-          fill.style.width = '0%';
-          calloutTxt.innerHTML = `Pesanan ini dibatalkan. Silakan hubungi counter WhatsApp jika memerlukan bantuan.`;
+          pillTxt.textContent = 'Pesanan Dibatalkan';
+          stepperWrap.classList.add('hidden');
+          calloutTxt.innerHTML = `Pesanan <strong>#${KS.escapeHtml(order.order_no)}</strong> telah dibatalkan. Silakan klik <strong>Pesan Lagi</strong> jika ingin membuat pesanan baru.`;
         }
       }
+
+      document.getElementById('st-cancel-btn').addEventListener('click', async () => {
+        if (!latestOrder) return;
+        const btn = document.getElementById('st-cancel-btn');
+        btn.disabled = true;
+        btn.textContent = 'Membatalkan...';
+        const { ok, data } = await KS.apiFetch(`/api/orders/${encodeURIComponent(latestOrder.order_no)}/cancel`, { method: 'POST' });
+        btn.disabled = false;
+        btn.textContent = 'Batalkan Pesanan';
+        if (ok && data.success) {
+          KS.showToast(`Pesanan #${latestOrder.order_no} berhasil dibatalkan.`);
+          render(data.order);
+        } else {
+          KS.showToast(data.message || 'Gagal membatalkan pesanan.', true);
+        }
+      });
 
       async function loadOrder() {
         const { ok, data } = await KS.apiFetch(`/api/orders/${encodeURIComponent(orderNo)}`);

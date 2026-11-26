@@ -68,6 +68,8 @@ const DEFAULT_SETTINGS = {
   default_spice: 'Sedang',
   qris_image: '/assets/images/qris-code.jpg',
   qris_merchant: 'KEBAB SIMPANG',
+  qris_nmid: 'ID1026000143001',
+  qris_static_payload: process.env.QRIS_STATIC_PAYLOAD || '',
   google_client_id: process.env.GOOGLE_CLIENT_ID || ''
 };
 

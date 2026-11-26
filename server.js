@@ -4,6 +4,7 @@ const path = require('path');
 const crypto = require('crypto');
 const multer = require('multer');
 const { getDb, verifyPassword } = require('./db');
+const { generateDynamicQris } = require('./qris');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -334,6 +335,27 @@ app.put('/api/settings', requireAdmin, async (req, res) => {
   }
 });
 
+app.post('/api/qris/preview', requireAdmin, async (req, res) => {
+  try {
+    const { static_payload, merchant_name, nmid, amount = 15123, order_no = 'KS-TEST' } = req.body || {};
+    const qris = await generateDynamicQris({
+      staticPayload: static_payload || '',
+      merchantName: merchant_name || 'KEBAB SIMPANG',
+      nmid: nmid || 'ID1026000143001',
+      amount,
+      orderNo: order_no
+    });
+    res.json({
+      success: true,
+      is_live_merchant: qris.isLiveMerchant,
+      qris_payload: qris.payload,
+      qr_data_url: qris.qrDataUrl
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
 // ==========================================
 // ORDERS & TRANSACTIONS APIs
 // ==========================================
@@ -538,6 +560,75 @@ app.get('/api/orders', requireAdmin, async (req, res) => {
       search: req.query.search
     });
     res.json({ success: true, orders });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// Public: Generate Dynamic QRIS for Specific Order (Unique per Order & Exact Nominal)
+app.get('/api/orders/:orderNo/qris', async (req, res) => {
+  try {
+    const db = await getDb();
+    const [order, settings] = await Promise.all([
+      db.getOrderByNo(req.params.orderNo),
+      db.getSettings()
+    ]);
+
+    if (!order) {
+      return res.status(404).json({ success: false, message: 'Pesanan tidak ditemukan.' });
+    }
+
+    const qris = await generateDynamicQris({
+      staticPayload: settings.qris_static_payload || '',
+      merchantName: settings.qris_merchant || settings.store_name || 'KEBAB SIMPANG',
+      merchantCity: 'INDONESIA',
+      nmid: settings.qris_nmid || 'ID1026000143001',
+      amount: order.total_amount,
+      orderNo: order.order_no
+    });
+
+    res.json({
+      success: true,
+      order_no: order.order_no,
+      total_amount: order.total_amount,
+      subtotal: order.subtotal,
+      unique_code: order.unique_code,
+      merchant_name: settings.qris_merchant || 'KEBAB SIMPANG',
+      nmid: settings.qris_nmid || 'ID1026000143001',
+      is_live_merchant: qris.isLiveMerchant,
+      qris_payload: qris.payload,
+      qr_data_url: qris.qrDataUrl
+    });
+  } catch (err) {
+    console.error('Error generating dynamic QRIS:', err);
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// Public: Cancel Unpaid Order (Allowed only while status === 'Menunggu bayar')
+app.post('/api/orders/:orderNo/cancel', async (req, res) => {
+  try {
+    const db = await getDb();
+    const order = await db.getOrderByNo(req.params.orderNo);
+    if (!order) {
+      return res.status(404).json({ success: false, message: 'Pesanan tidak ditemukan.' });
+    }
+    if (order.status === 'Dibatalkan') {
+      return res.json({ success: true, message: 'Pesanan sudah dibatalkan sebelumnya.', order });
+    }
+    if (order.status !== 'Menunggu bayar') {
+      return res.status(400).json({
+        success: false,
+        message: 'Pesanan yang sudah dikirim bukti bayarnya atau sedang diproses tidak dapat dibatalkan sendiri.'
+      });
+    }
+
+    const updated = await db.updateOrderStatus(order.order_no, 'Dibatalkan');
+    res.json({
+      success: true,
+      message: `Pesanan #${order.order_no} berhasil dibatalkan.`,
+      order: updated
+    });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }

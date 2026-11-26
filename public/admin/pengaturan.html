@@ -3,10 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Pengaturan Toko — Admin KEBAB SIMPANG</title>
+  <title>Pengaturan Toko & QRIS Dinamis — Admin KEBAB SIMPANG</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="/css/styles.css">
 </head>
@@ -18,7 +19,7 @@
     <div class="max-w-3xl space-y-6">
       <div>
         <h1 class="text-2xl sm:text-3xl font-extrabold text-[#1c1917] tracking-tight">Pengaturan Toko</h1>
-        <p class="text-xs text-gray-500 mt-1">Kelola status operasional counter, informasi kontak, kode QRIS, dan Google Sign-In.</p>
+        <p class="text-xs text-gray-500 mt-1">Kelola status operasional counter, informasi kontak, konverter QRIS Dinamis, dan Google Sign-In.</p>
       </div>
 
       <form id="settings-form" class="space-y-6 text-xs">
@@ -65,21 +66,51 @@
           </div>
         </div>
 
-        <!-- Card 2: QRIS Payment Settings -->
+        <!-- Card 2: Dynamic QRIS Engine Configuration -->
         <div class="bg-white rounded-3xl border border-gray-200/90 p-6 shadow-sm space-y-4">
-          <h2 class="font-bold text-gray-900 text-base">Pengaturan Pembayaran QRIS</h2>
-          <div class="flex flex-col sm:flex-row items-start sm:items-center gap-5">
-            <img id="set-qris-preview" src="/assets/images/qris-code.jpg" class="w-28 h-28 rounded-2xl border border-gray-200 object-contain p-2 bg-white shrink-0">
-            <div class="flex-1 space-y-3 w-full">
-              <div>
-                <label class="block font-bold text-gray-700 mb-1">Nama Merchant QRIS</label>
-                <input type="text" id="set-qris-merchant" class="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-[#c92a2a]">
+          <div class="flex items-start justify-between gap-3 flex-wrap">
+            <div>
+              <h2 class="font-bold text-gray-900 text-base">Konfigurasi QRIS Dinamis (EMVCo Otomatis)</h2>
+              <p class="text-gray-500 mt-0.5 leading-relaxed">
+                Setiap pesanan menghasilkan QR Code unik yang otomatis menyematkan nominal + kode unik pesanan. Upload foto QRIS Statis warungmu agar sistem otomatis membacanya dan mengubahnya menjadi <strong>QRIS Dinamis Merchant Asli</strong>!
+              </p>
+            </div>
+            <span id="qris-mode-badge" class="px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+              Generator QRIS Dinamis Aktif
+            </span>
+          </div>
+
+          <div class="flex flex-col sm:flex-row items-start gap-5 pt-2">
+            <div class="text-center space-y-2 shrink-0">
+              <img id="set-qris-preview" src="" alt="Preview QRIS Dinamis" class="w-36 h-36 rounded-2xl border border-gray-200 object-contain p-2 bg-white shadow-sm mx-auto">
+              <div class="text-[10px] text-gray-400 font-semibold">Contoh Simulasi Rp 15.123</div>
+            </div>
+
+            <div class="flex-1 space-y-3.5 w-full">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block font-bold text-gray-700 mb-1">Nama Merchant QRIS</label>
+                  <input type="text" id="set-qris-merchant" class="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-[#c92a2a]">
+                </div>
+                <div>
+                  <label class="block font-bold text-gray-700 mb-1">NMID Merchant</label>
+                  <input type="text" id="set-qris-nmid" placeholder="ID1026000143001" class="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 font-mono focus:outline-none focus:border-[#c92a2a]">
+                </div>
               </div>
+
               <div>
-                <label class="inline-block bg-gray-100 hover:bg-gray-200 text-gray-800 px-4 py-2 rounded-xl font-bold cursor-pointer transition-colors">
-                  <span>Ganti Gambar Kode QRIS</span>
+                <label class="block font-bold text-gray-700 mb-1">String Payload QRIS Statis (Opsional — Otomatis Terisi jika Upload Foto QRIS Asli)</label>
+                <textarea id="set-qris-static" rows="2" placeholder="00020101021126..." class="w-full border border-gray-200 rounded-xl px-3.5 py-2 font-mono text-[11px] focus:outline-none focus:border-[#c92a2a]"></textarea>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2.5">
+                <label class="bg-gray-100 hover:bg-gray-200 text-gray-800 px-4 py-2 rounded-xl font-bold cursor-pointer transition-colors inline-flex items-center gap-1.5">
+                  <span>Scan Foto QRIS Statis Warung</span>
                   <input type="file" id="set-qris-file" accept="image/*" class="hidden">
                 </label>
+                <button type="button" id="btn-test-qris" class="border border-[#c92a2a] text-[#c92a2a] hover:bg-red-50 px-4 py-2 rounded-xl font-bold transition-colors">
+                  Tes Preview QRIS Dinamis
+                </button>
               </div>
             </div>
           </div>
@@ -115,7 +146,35 @@
 
       document.getElementById('current-origin-code').textContent = window.location.origin;
 
-      let qrisImgVal = '/assets/images/qris-code.jpg';
+      async function refreshDynamicPreview() {
+        const staticPayload = document.getElementById('set-qris-static').value.trim();
+        const merchantName = document.getElementById('set-qris-merchant').value.trim() || 'KEBAB SIMPANG';
+        const nmid = document.getElementById('set-qris-nmid').value.trim() || 'ID1026000143001';
+
+        const res = await KS.apiFetch('/api/qris/preview', {
+          method: 'POST',
+          body: JSON.stringify({
+            static_payload: staticPayload,
+            merchant_name: merchantName,
+            nmid,
+            amount: 15123,
+            order_no: 'KS-PREVIEW'
+          })
+        });
+
+        if (res.ok && res.data.success) {
+          document.getElementById('set-qris-preview').src = res.data.qr_data_url;
+          const badge = document.getElementById('qris-mode-badge');
+          if (res.data.is_live_merchant) {
+            badge.textContent = '✓ QRIS Merchant Asli → Dinamis Aktif';
+            badge.className = 'px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
+          } else {
+            badge.textContent = 'Generator QRIS Dinamis Standar Aktif';
+            badge.className = 'px-3 py-1 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200';
+          }
+        }
+      }
+
       const { ok, data } = await KS.apiFetch('/api/settings');
       if (ok && data.success && data.settings) {
         const s = data.settings;
@@ -126,22 +185,43 @@
         document.getElementById('set-hours').value = s.store_hours || '';
         document.getElementById('set-address').value = s.store_address || '';
         document.getElementById('set-qris-merchant').value = s.qris_merchant || 'KEBAB SIMPANG';
+        document.getElementById('set-qris-nmid').value = s.qris_nmid || 'ID1026000143001';
+        document.getElementById('set-qris-static').value = s.qris_static_payload || '';
         document.getElementById('set-google-cid').value = s.google_client_id || '';
-        if (s.qris_image) {
-          qrisImgVal = s.qris_image;
-          document.getElementById('set-qris-preview').src = qrisImgVal;
-        }
       }
 
-      document.getElementById('set-qris-file').addEventListener('change', async (e) => {
+      await refreshDynamicPreview();
+
+      document.getElementById('btn-test-qris').addEventListener('click', refreshDynamicPreview);
+
+      // Decode uploaded Static QRIS image automatically using jsQR
+      document.getElementById('set-qris-file').addEventListener('change', (e) => {
         const file = e.target.files[0];
         if (!file) return;
-        try {
-          qrisImgVal = await KS.compressImage(file, 900, 0.88);
-          document.getElementById('set-qris-preview').src = qrisImgVal;
-        } catch (err) {
-          KS.showToast(err.message, true);
-        }
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = async () => {
+            const canvas = document.createElement('canvas');
+            canvas.width = img.width;
+            canvas.height = img.height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0);
+            const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            if (window.jsQR) {
+              const code = window.jsQR(imgData.data, imgData.width, imgData.height);
+              if (code && code.data && code.data.startsWith('000201')) {
+                document.getElementById('set-qris-static').value = code.data;
+                KS.showToast('Berhasil membaca kode QRIS Statis! Otomatis dikonversi ke QRIS Dinamis.');
+                await refreshDynamicPreview();
+                return;
+              }
+            }
+            KS.showToast('Gambar bukan QRIS EMVCo standar (000201...). Pastikan gambar QR terlihat jelas.', true);
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
       });
 
       document.getElementById('settings-form').addEventListener('submit', async (e) => {
@@ -158,7 +238,8 @@
           store_hours: document.getElementById('set-hours').value.trim(),
           store_address: document.getElementById('set-address').value.trim(),
           qris_merchant: document.getElementById('set-qris-merchant').value.trim(),
-          qris_image: qrisImgVal,
+          qris_nmid: document.getElementById('set-qris-nmid').value.trim(),
+          qris_static_payload: document.getElementById('set-qris-static').value.trim(),
           google_client_id: document.getElementById('set-google-cid').value.trim()
         };
 
@@ -171,7 +252,8 @@
         btn.textContent = 'Simpan Semua Pengaturan';
 
         if (res.ok && res.data.success) {
-          KS.showToast('Pengaturan toko berhasil disimpan!');
+          KS.showToast('Pengaturan toko & QRIS Dinamis berhasil disimpan!');
+          await refreshDynamicPreview();
         } else {
           KS.showToast(res.data.message || 'Gagal menyimpan pengaturan.', true);
         }

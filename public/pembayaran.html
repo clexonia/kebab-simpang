@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pembayaran QRIS — KEBAB SIMPANG</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-red-100 selection:text-red-900">
+
+  <!-- Header (Matches PDF Page 4) -->
+  <nav class="w-full bg-white border-b border-gray-200/80">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-20 flex items-center justify-between">
+      <a href="/" class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-[#c92a2a] text-white font-extrabold flex items-center justify-center text-sm shadow-sm">KS</div>
+        <span class="font-extrabold text-gray-900 text-lg tracking-tight">KEBAB SIMPANG</span>
+      </a>
+      <div id="pay-order-badge" class="text-xs sm:text-sm font-bold text-[#c92a2a]">
+        Pesanan #...
+      </div>
+    </div>
+  </nav>
+
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-8 w-full flex-1">
+    <!-- Title & Stepper -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+      <h1 class="text-3xl font-extrabold text-gray-900 tracking-tight">Pembayaran QRIS</h1>
+
+      <div class="flex items-center gap-3 text-xs">
+        <div class="flex items-center gap-1.5 font-medium text-gray-700">
+          <span class="w-6 h-6 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs font-bold">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
+          </span>
+          <span>Keranjang</span>
+        </div>
+        <div class="w-8 h-[1px] bg-gray-300"></div>
+        <div class="flex items-center gap-1.5 font-bold text-gray-900">
+          <span class="w-6 h-6 rounded-full bg-[#c92a2a] text-white flex items-center justify-center text-xs font-bold">2</span>
+          <span>Data & Pembayaran</span>
+        </div>
+        <div class="w-8 h-[1px] bg-gray-300"></div>
+        <div class="flex items-center gap-1.5 text-gray-400">
+          <span class="w-6 h-6 rounded-full border border-gray-300 bg-white text-gray-400 flex items-center justify-center text-xs font-bold">3</span>
+          <span>Selesai</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="pay-error" class="hidden bg-white rounded-3xl border border-gray-200 p-10 text-center space-y-4 max-w-md mx-auto">
+      <div class="text-base font-bold text-gray-900">Data Pesanan Tidak Ditemukan</div>
+      <p class="text-xs text-gray-500">Cek kembali nomor pesananmu melalui halaman Lacak Pesanan.</p>
+      <a href="/lacak" class="inline-block bg-[#c92a2a] text-white px-6 py-2.5 rounded-full text-xs font-bold">Ke Lacak Pesanan</a>
+    </div>
+
+    <!-- 2 Column Payment Layout (Matches PDF Page 4) -->
+    <div id="pay-content" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <!-- Left Card: QR Code & Exact Total -->
+      <div class="lg:col-span-7 bg-white rounded-3xl border border-gray-200/90 p-6 sm:p-10 shadow-sm flex flex-col items-center text-center">
+        <div class="bg-[#fef3c7] text-[#854d0e] border border-[#fde68a] rounded-full px-4 py-1.5 text-xs font-semibold inline-flex items-center gap-2 mb-6">
+          <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+          <span>Selesaikan pembayaran dalam <strong id="pay-countdown" class="font-mono">29:59</strong></span>
+        </div>
+
+        <div class="p-4 bg-white border border-gray-200 rounded-2xl shadow-sm">
+          <img id="pay-qris-img" src="/assets/images/qris-code.jpg" alt="QRIS KEBAB SIMPANG" class="w-56 h-56 sm:w-64 sm:h-64 object-contain">
+        </div>
+
+        <h3 id="pay-merchant-name" class="font-extrabold text-base text-gray-900 mt-5">KEBAB SIMPANG</h3>
+        <p class="text-xs text-gray-500 mt-1">Scan dengan aplikasi bank atau e-wallet apa pun</p>
+
+        <div class="w-full border-t border-gray-100 mt-6 pt-6 space-y-1">
+          <div class="text-xs text-gray-500">Total yang harus dibayar</div>
+          <div id="pay-big-total" class="text-3xl sm:text-4xl font-extrabold text-[#c92a2a] tracking-tight py-1">Rp 0</div>
+          <p id="pay-unique-caption" class="text-xs text-gray-500">Sudah termasuk kode unik. Bayar tepat sesuai nominal.</p>
+        </div>
+      </div>
+
+      <!-- Right Column: Upload Bukti & Ringkasan -->
+      <div class="lg:col-span-5 space-y-6">
+        <div class="bg-white rounded-3xl border border-gray-200/90 p-6 shadow-sm">
+          <h2 class="font-bold text-gray-900 text-base mb-3.5">Upload Bukti Pembayaran</h2>
+
+          <div id="pay-dropzone" class="border-2 border-dashed border-gray-300 hover:border-[#c92a2a] rounded-2xl p-6 text-center cursor-pointer transition-all bg-[#fcfaf6] hover:bg-red-50/20 flex flex-col items-center justify-center">
+            <input type="file" id="pay-file-input" accept="image/*" class="hidden">
+            <div class="w-10 h-10 rounded-full bg-red-50 text-[#c92a2a] flex items-center justify-center mb-2">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+            </div>
+            <div class="font-bold text-xs text-gray-800" id="pay-file-title">Klik untuk pilih foto bukti bayar</div>
+            <div class="text-[11px] text-gray-400 mt-0.5" id="pay-file-sub">JPG atau PNG, maksimal 5 MB</div>
+
+            <div id="pay-preview-wrap" class="hidden mt-3">
+              <img id="pay-preview-img" src="" alt="Preview Bukti" class="max-h-36 rounded-xl border border-gray-200 mx-auto shadow-sm">
+              <span class="inline-block mt-1.5 text-[11px] font-bold text-emerald-600">✓ Foto bukti siap dikirim</span>
+            </div>
+          </div>
+
+          <button type="button" id="pay-submit-btn" class="w-full bg-[#c92a2a] hover:bg-[#b02222] text-white py-3.5 rounded-xl font-bold text-sm transition-all shadow-sm mt-4">
+            Kirim Bukti Pembayaran
+          </button>
+
+          <div class="bg-[#fef3c7]/80 border border-[#fde68a] rounded-2xl p-3.5 text-xs text-[#854d0e] flex items-start gap-2.5 mt-4">
+            <span class="w-2 h-2 rounded-full bg-amber-500 shrink-0 mt-1"></span>
+            <span>Pesanan dibuat setelah admin mengonfirmasi pembayaran. Siap sekitar 5-10 menit.</span>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-3xl border border-gray-200/90 p-6 shadow-sm space-y-4">
+          <h2 class="font-bold text-gray-900 text-base">Ringkasan Pesanan</h2>
+          <div class="space-y-3" id="pay-items-list"></div>
+
+          <div class="border-t border-gray-100 pt-3 space-y-2 text-xs">
+            <div class="flex justify-between text-gray-600">
+              <span>Subtotal</span>
+              <span class="font-semibold text-gray-900" id="pay-subtotal">Rp 0</span>
+            </div>
+            <div class="flex justify-between text-gray-600">
+              <span>Kode unik</span>
+              <span class="font-semibold text-gray-900" id="pay-code">Rp 0</span>
+            </div>
+            <div class="flex justify-between items-center text-sm font-bold text-gray-900 pt-1">
+              <span>Total</span>
+              <span class="text-base font-extrabold text-[#c92a2a]" id="pay-total">Rp 0</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="py-6 text-center text-xs text-gray-400">
+    © 2026 KEBAB SIMPANG. Semua hak dilindungi.
+  </footer>
+
+  <script src="/js/common.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      const params = new URLSearchParams(window.location.search);
+      const orderNo = params.get('order');
+      const errBox = document.getElementById('pay-error');
+      const contentBox = document.getElementById('pay-content');
+
+      if (!orderNo) {
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      const [cfg, res] = await Promise.all([
+        KS.getConfig(),
+        KS.apiFetch(`/api/orders/${encodeURIComponent(orderNo)}`)
+      ]);
+
+      if (!res.ok || !res.data.success || !res.data.order) {
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      const order = res.data.order;
+      if (order.status !== 'Menunggu bayar') {
+        window.location.replace(`/status?order=${encodeURIComponent(order.order_no)}`);
+        return;
+      }
+
+      if (cfg.qris_image) document.getElementById('pay-qris-img').src = cfg.qris_image;
+      if (cfg.qris_merchant) document.getElementById('pay-merchant-name').textContent = cfg.qris_merchant;
+
+      document.getElementById('pay-order-badge').textContent = `Pesanan #${order.order_no}`;
+      document.getElementById('pay-big-total').textContent = KS.formatRupiah(order.total_amount);
+      document.getElementById('pay-unique-caption').textContent = `Sudah termasuk kode unik ${order.unique_code}. Bayar tepat sesuai nominal.`;
+      document.getElementById('pay-subtotal').textContent = KS.formatRupiah(order.subtotal);
+      document.getElementById('pay-code').textContent = KS.formatRupiah(order.unique_code);
+      document.getElementById('pay-total').textContent = KS.formatRupiah(order.total_amount);
+
+      document.getElementById('pay-items-list').innerHTML = (order.items || []).map(it => `
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <img src="${KS.escapeHtml(it.image)}" class="w-12 h-12 rounded-xl object-cover shrink-0 bg-gray-100">
+            <div class="min-w-0">
+              <h4 class="font-bold text-xs text-gray-900 truncate">${KS.escapeHtml(it.name)}</h4>
+              <p class="text-[11px] text-gray-500 truncate">Jumlah: ${it.qty} · ${KS.escapeHtml(it.variant || '')}</p>
+            </div>
+          </div>
+          <span class="font-bold text-xs text-gray-900 shrink-0">${KS.formatRupiah(it.price * it.qty)}</span>
+        </div>
+      `).join('');
+
+      contentBox.classList.remove('hidden');
+
+      // Real persistent 30-minute countdown from order creation
+      const createdMs = order.created_at ? new Date(order.created_at).getTime() : Date.now();
+      const deadlineMs = (!isNaN(createdMs) && Date.now() - createdMs < 30 * 60 * 1000)
+        ? createdMs + 30 * 60 * 1000
+        : Date.now() + (29 * 60 + 41) * 1000;
+
+      const timerEl = document.getElementById('pay-countdown');
+      function tick() {
+        const rem = Math.max(0, Math.floor((deadlineMs - Date.now()) / 1000));
+        const m = String(Math.floor(rem / 60)).padStart(2, '0');
+        const s = String(rem % 60).padStart(2, '0');
+        timerEl.textContent = `${m}:${s}`;
+      }
+      tick();
+      setInterval(tick, 1000);
+
+      // File upload & client-side compression
+      let compressedDataUrl = '';
+      const dropzone = document.getElementById('pay-dropzone');
+      const fileInput = document.getElementById('pay-file-input');
+
+      dropzone.addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        if (file.size > 8 * 1024 * 1024) {
+          KS.showToast('Ukuran foto terlalu besar (maksimal 5 MB).', true);
+          return;
+        }
+        try {
+          compressedDataUrl = await KS.compressImage(file, 1000, 0.82);
+          document.getElementById('pay-preview-img').src = compressedDataUrl;
+          document.getElementById('pay-preview-wrap').classList.remove('hidden');
+          document.getElementById('pay-file-title').textContent = file.name;
+          document.getElementById('pay-file-sub').textContent = 'Klik lagi jika ingin mengganti foto';
+        } catch (err) {
+          KS.showToast(err.message, true);
+        }
+      });
+
+      document.getElementById('pay-submit-btn').addEventListener('click', async () => {
+        if (!compressedDataUrl) {
+          KS.showToast('Silakan pilih foto bukti pembayaran terlebih dahulu!', true);
+          return;
+        }
+        const btn = document.getElementById('pay-submit-btn');
+        btn.disabled = true;
+        btn.textContent = 'Mengirim Bukti Pembayaran...';
+
+        const { ok, data } = await KS.apiFetch(`/api/orders/${encodeURIComponent(order.order_no)}/proof`, {
+          method: 'POST',
+          body: JSON.stringify({ proof_data_url: compressedDataUrl })
+        });
+
+        if (ok && data.success) {
+          KS.showToast('Bukti pembayaran berhasil dikirim!');
+          setTimeout(() => {
+            window.location.href = `/status?order=${encodeURIComponent(order.order_no)}`;
+          }, 400);
+        } else {
+          KS.showToast(data.message || 'Gagal mengirim bukti pembayaran.', true);
+          btn.disabled = false;
+          btn.textContent = 'Kirim Bukti Pembayaran';
+        }
+      });
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Status Pesanan — KEBAB SIMPANG</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-red-100 selection:text-red-900">
+
+  <!-- Header (Matches PDF Page 5) -->
+  <nav class="w-full bg-white border-b border-gray-200/80">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-20 flex items-center justify-between">
+      <a href="/" class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-[#c92a2a] text-white font-extrabold flex items-center justify-center text-sm shadow-sm">KS</div>
+        <span class="font-extrabold text-gray-900 text-lg tracking-tight">KEBAB SIMPANG</span>
+      </a>
+      <a href="/menu" class="text-xs sm:text-sm font-semibold text-[#c92a2a] hover:underline">
+        ← Kembali ke menu
+      </a>
+    </div>
+  </nav>
+
+  <main class="max-w-2xl mx-auto px-4 sm:px-6 py-10 w-full flex-1 flex flex-col justify-center">
+    <div id="st-error" class="hidden bg-white rounded-3xl border border-gray-200 p-10 text-center space-y-4">
+      <div class="text-base font-bold text-gray-900">Nomor Pesanan Tidak Ditemukan</div>
+      <p class="text-xs text-gray-500">Silakan cek nomor pesananmu melalui halaman Lacak Pesanan.</p>
+      <a href="/lacak" class="inline-block bg-[#c92a2a] text-white px-6 py-2.5 rounded-full text-xs font-bold">Cari Pesanan</a>
+    </div>
+
+    <div id="st-card" class="hidden bg-white rounded-3xl border border-gray-200/90 p-7 sm:p-10 shadow-sm text-center">
+      <div class="text-xs text-gray-500 font-medium">Nomor pesananmu</div>
+      <h1 id="st-order-no" class="text-4xl sm:text-5xl font-extrabold text-[#c92a2a] tracking-tight my-2">KS-0143</h1>
+
+      <div id="st-pill" class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-600 border border-blue-100 my-2">
+        <span id="st-pill-dot" class="w-2 h-2 rounded-full bg-blue-500 animate-pulse"></span>
+        <span id="st-pill-text">Menunggu konfirmasi</span>
+      </div>
+
+      <!-- 4-Stage Stepper (Matches PDF Page 5) -->
+      <div class="my-8 px-1 sm:px-4">
+        <div class="grid grid-cols-4 relative">
+          <div class="absolute top-3.5 left-[12.5%] right-[12.5%] h-[2px] bg-gray-200 z-0">
+            <div id="st-line-fill" class="h-full bg-emerald-600 transition-all duration-500" style="width: 33%;"></div>
+          </div>
+          <div id="st-step-1" class="flex flex-col items-center relative z-10"></div>
+          <div id="st-step-2" class="flex flex-col items-center relative z-10"></div>
+          <div id="st-step-3" class="flex flex-col items-center relative z-10"></div>
+          <div id="st-step-4" class="flex flex-col items-center relative z-10"></div>
+        </div>
+      </div>
+
+      <!-- Dynamic Info Callout -->
+      <div id="st-callout" class="bg-[#fef3c7]/80 border border-[#fde68a] rounded-2xl p-4 text-xs text-[#854d0e] text-left flex items-start gap-3 my-6">
+        <span class="w-2 h-2 rounded-full bg-amber-500 shrink-0 mt-1"></span>
+        <p id="st-callout-text" class="leading-relaxed"></p>
+      </div>
+
+      <!-- Rincian Pesanan -->
+      <div class="border-t border-gray-100 pt-6 text-left space-y-4">
+        <h3 class="font-bold text-gray-900 text-sm">Rincian pesanan</h3>
+        <div id="st-items" class="space-y-3"></div>
+
+        <div id="st-notes-box" class="hidden bg-gray-50 rounded-xl p-3 text-xs text-gray-600">
+          <span class="font-bold text-gray-800">Catatan:</span> <span id="st-notes-text"></span>
+        </div>
+
+        <div class="border-t border-gray-100 pt-3 space-y-1.5 text-xs">
+          <div class="flex justify-between text-gray-500">
+            <span>Subtotal + Kode unik</span>
+            <span id="st-breakdown"></span>
+          </div>
+          <div class="flex items-center justify-between pt-1">
+            <span class="font-bold text-sm text-gray-900">Total dibayar</span>
+            <span id="st-total" class="font-extrabold text-lg text-[#c92a2a]"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-7 flex flex-wrap items-center justify-center gap-3">
+        <a id="st-pay-now-btn" href="#" class="hidden bg-[#c92a2a] hover:bg-[#b02222] text-white px-7 py-2.5 rounded-full font-bold text-sm transition-all shadow-sm">
+          Upload Bukti Bayar Sekarang
+        </a>
+        <a href="/menu" class="border-2 border-[#c92a2a] text-[#c92a2a] hover:bg-red-50 px-8 py-2.5 rounded-full font-bold text-sm transition-all">
+          Pesan Lagi
+        </a>
+      </div>
+    </div>
+  </main>
+
+  <footer class="py-6 text-center text-xs text-gray-400">
+    © 2026 KEBAB SIMPANG. Semua hak dilindungi.
+  </footer>
+
+  <script src="/js/common.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      const params = new URLSearchParams(window.location.search);
+      const orderNo = params.get('order');
+      const errBox = document.getElementById('st-error');
+      const card = document.getElementById('st-card');
+
+      if (!orderNo) {
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      const checkSvg = `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>`;
+
+      function stepCircle(state, num, labelHtml) {
+        if (state === 'done') {
+          return `<div class="w-7 h-7 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs font-bold ring-4 ring-white">${checkSvg}</div><span class="text-[11px] font-semibold text-gray-800 mt-2 leading-tight">${labelHtml}</span>`;
+        }
+        if (state === 'active') {
+          return `<div class="w-7 h-7 rounded-full bg-[#c92a2a] text-white flex items-center justify-center text-xs font-bold ring-4 ring-white">${num}</div><span class="text-[11px] font-bold text-gray-900 mt-2 leading-tight">${labelHtml}</span>`;
+        }
+        return `<div class="w-7 h-7 rounded-full border border-gray-300 bg-white text-gray-400 flex items-center justify-center text-xs font-bold ring-4 ring-white">${num}</div><span class="text-[11px] text-gray-400 mt-2 leading-tight">${labelHtml}</span>`;
+      }
+
+      function maskWa(wa) {
+        const d = String(wa || '').replace(/\s+/g, '');
+        return d.length >= 8 ? `${d.slice(0, 4)} •••• ${d.slice(-4)}` : wa;
+      }
+
+      function render(order) {
+        document.getElementById('st-order-no').textContent = order.order_no;
+        document.getElementById('st-total').textContent = KS.formatRupiah(order.total_amount);
+        document.getElementById('st-breakdown').textContent = `${KS.formatRupiah(order.subtotal)} + ${KS.formatRupiah(order.unique_code)}`;
+
+        if (order.notes) {
+          document.getElementById('st-notes-box').classList.remove('hidden');
+          document.getElementById('st-notes-text').textContent = order.notes;
+        } else {
+          document.getElementById('st-notes-box').classList.add('hidden');
+        }
+
+        document.getElementById('st-items').innerHTML = (order.items || []).map(it => `
+          <div class="flex items-center justify-between text-xs gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <img src="${KS.escapeHtml(it.image)}" class="w-11 h-11 rounded-xl object-cover shrink-0 bg-gray-100">
+              <div class="min-w-0">
+                <h4 class="font-bold text-gray-900 truncate">${KS.escapeHtml(it.name)}</h4>
+                <p class="text-gray-500 text-[11px] truncate">Jumlah: ${it.qty} · ${KS.escapeHtml(it.variant || '')}</p>
+              </div>
+            </div>
+            <span class="font-bold text-gray-900 shrink-0">${KS.formatRupiah(it.price * it.qty)}</span>
+          </div>
+        `).join('');
+
+        const pill = document.getElementById('st-pill');
+        const dot = document.getElementById('st-pill-dot');
+        const pillTxt = document.getElementById('st-pill-text');
+        const fill = document.getElementById('st-line-fill');
+        const calloutTxt = document.getElementById('st-callout-text');
+        const payBtn = document.getElementById('st-pay-now-btn');
+        const masked = maskWa(order.customer_wa);
+
+        payBtn.classList.add('hidden');
+
+        if (order.status === 'Menunggu bayar') {
+          pill.className = 'inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-semibold bg-red-50 text-red-600 border border-red-100 my-2';
+          dot.className = 'w-2 h-2 rounded-full bg-red-500 animate-pulse';
+          pillTxt.textContent = 'Menunggu pembayaran';
+          fill.style.width = '0%';
+          document.getElementById('st-step-1').innerHTML = stepCircle('active', 1, 'Bukti<br>terkirim');
+          document.getElementById('st-step-2').innerHTML = stepCircle('idle', 2, 'Konfirmasi<br>pembayaran');
+          document.getElementById('st-step-3').innerHTML = stepCircle('idle', 3, 'Pesanan<br>diproses');
+          document.getElementById('st-step-4').innerHTML = stepCircle('idle', 4, 'Siap diambil');
+          calloutTxt.innerHTML = `Kamu belum mengunggah bukti pembayaran QRIS. Silakan selesaikan pembayaran sebesar <strong>${KS.formatRupiah(order.total_amount)}</strong> terlebih dahulu.`;
+          payBtn.href = `/pembayaran?order=${encodeURIComponent(order.order_no)}`;
+          payBtn.classList.remove('hidden');
+        } else if (order.status === 'Perlu konfirmasi') {
+          pill.className = 'inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-600 border border-blue-100 my-2';
+          dot.className = 'w-2 h-2 rounded-full bg-blue-500 animate-pulse';
+          pillTxt.textContent = 'Menunggu konfirmasi';
+          fill.style.width = '33%';
+          document.getElementById('st-step-1').innerHTML = stepCircle('done', 1, 'Bukti terkirim');
+          document.getElementById('st-step-2').innerHTML = stepCircle('active', 2, 'Konfirmasi<br>pembayaran');
+          document.getElementById('st-step-3').innerHTML = stepCircle('idle', 3, 'Pesanan<br>diproses');
+          document.getElementById('st-step-4').innerHTML = stepCircle('idle', 4, 'Siap diambil');
+          calloutTxt.innerHTML = `Admin sedang memeriksa pembayaranmu. Setelah dikonfirmasi, pesanan siap sekitar 5-10 menit. Kami kabari lewat WhatsApp ke <strong>${KS.escapeHtml(masked)}</strong>.`;
+        } else if (order.status === 'Diproses') {
+          pill.className = 'inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 my-2';
+          dot.className = 'w-2 h-2 rounded-full bg-amber-500 animate-pulse';
+          pillTxt.textContent = 'Pesanan sedang dibuat';
+          fill.style.width = '66%';
+          document.getElementById('st-step-1').innerHTML = stepCircle('done', 1, 'Bukti terkirim');
+          document.getElementById('st-step-2').innerHTML = stepCircle('done', 2, 'Konfirmasi<br>pembayaran');
+          document.getElementById('st-step-3').innerHTML = stepCircle('active', 3, 'Pesanan<br>diproses');
+          document.getElementById('st-step-4').innerHTML = stepCircle('idle', 4, 'Siap diambil');
+          calloutTxt.innerHTML = `Pembayaran terkonfirmasi! Kebab hangatmu sedang dimasak oleh kru KEBAB SIMPANG (estimasi 5-10 menit).`;
+        } else if (order.status === 'Siap diambil') {
+          pill.className = 'inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 my-2';
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+          pillTxt.textContent = 'Siap diambil di counter!';
+          fill.style.width = '100%';
+          document.getElementById('st-step-1').innerHTML = stepCircle('done', 1, 'Bukti terkirim');
+          document.getElementById('st-step-2').innerHTML = stepCircle('done', 2, 'Konfirmasi<br>pembayaran');
+          document.getElementById('st-step-3').innerHTML = stepCircle('done', 3, 'Pesanan<br>diproses');
+          document.getElementById('st-step-4').innerHTML = stepCircle('done', 4, 'Siap diambil');
+          calloutTxt.innerHTML = `Pesanan <strong>#${KS.escapeHtml(order.order_no)}</strong> sudah matang dan siap diambil! Silakan tunjukkan nomor pesanan ini di counter KEBAB SIMPANG.`;
+        } else if (order.status === 'Selesai') {
+          pill.className = 'inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 my-2';
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-600';
+          pillTxt.textContent = 'Pesanan selesai';
+          fill.style.width = '100%';
+          document.getElementById('st-step-1').innerHTML = stepCircle('done', 1, 'Bukti terkirim');
+          document.getElementById('st-step-2').innerHTML = stepCircle('done', 2, 'Konfirmasi<br>pembayaran');
+          document.getElementById('st-step-3').innerHTML = stepCircle('done', 3, 'Pesanan<br>diproses');
+          document.getElementById('st-step-4').innerHTML = stepCircle('done', 4, 'Siap diambil');
+          calloutTxt.innerHTML = `Terima kasih telah memesan di KEBAB SIMPANG! Selamat menikmati pesananmu.`;
+        } else {
+          pill.className = 'inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-semibold bg-gray-100 text-gray-600 border border-gray-200 my-2';
+          dot.className = 'w-2 h-2 rounded-full bg-gray-400';
+          pillTxt.textContent = order.status;
+          fill.style.width = '0%';
+          calloutTxt.innerHTML = `Pesanan ini dibatalkan. Silakan hubungi counter WhatsApp jika memerlukan bantuan.`;
+        }
+      }
+
+      async function loadOrder() {
+        const { ok, data } = await KS.apiFetch(`/api/orders/${encodeURIComponent(orderNo)}`);
+        if (!ok || !data.success || !data.order) {
+          errBox.classList.remove('hidden');
+          card.classList.add('hidden');
+          return false;
+        }
+        errBox.classList.add('hidden');
+        card.classList.remove('hidden');
+        render(data.order);
+        return true;
+      }
+
+      const loaded = await loadOrder();
+      if (loaded) {
+        setInterval(loadOrder, 4000);
+      }
+    });
+  </script>
+</body>
+</html>

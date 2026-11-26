@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kelola Menu & Topping — Admin KEBAB SIMPANG</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="min-h-screen bg-[#fcfaf6] flex flex-col md:flex-row">
+
+  <div id="admin-sidebar-mount"></div>
+
+  <main class="flex-1 p-5 sm:p-8 overflow-y-auto space-y-6">
+    <!-- Top Header (Matches PDF Page 7) -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-[#1c1917] tracking-tight">Kelola Menu</h1>
+        <p class="text-xs text-gray-500 mt-1">Atur menu, harga, topping, dan ketersediaan secara real-time.</p>
+      </div>
+
+      <button type="button" id="btn-add-menu" class="bg-[#c92a2a] hover:bg-[#b02222] text-white px-5 py-2.5 rounded-full text-xs font-bold transition-all shadow-sm self-start sm:self-auto">
+        + Tambah Menu
+      </button>
+    </div>
+
+    <!-- Card 1: Daftar Menu -->
+    <div class="bg-white rounded-3xl border border-gray-200/90 p-6 shadow-sm">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="font-bold text-gray-900 text-base">Daftar Menu</h2>
+        <span class="text-xs text-gray-400 font-medium" id="menu-count-label">0 menu</span>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead>
+            <tr class="bg-[#faf6ef] text-[#78716c] font-bold uppercase text-[10px] tracking-wider">
+              <th class="py-3 px-4 rounded-l-xl">FOTO</th>
+              <th class="py-3 px-4">NAMA MENU</th>
+              <th class="py-3 px-4">KATEGORI</th>
+              <th class="py-3 px-4">HARGA</th>
+              <th class="py-3 px-4">KETERSEDIAAN</th>
+              <th class="py-3 px-4 text-right rounded-r-xl">AKSI</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100 font-medium text-gray-700" id="admin-menu-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Card 2: Topping (Opsional) — Fully Functional CRUD & Toggle -->
+    <div class="bg-white rounded-3xl border border-gray-200/90 p-6 shadow-sm space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="font-bold text-gray-900 text-base">Topping (opsional)</h2>
+        <button type="button" id="btn-add-topping" class="border-2 border-[#c92a2a] text-[#c92a2a] hover:bg-red-50 px-4 py-1.5 rounded-full text-xs font-bold transition-all">
+          + Tambah Topping
+        </button>
+      </div>
+
+      <div class="space-y-3" id="admin-toppings-list"></div>
+
+      <!-- Pilihan Kepedasan Default -->
+      <div class="pt-3 border-t border-gray-100 flex flex-wrap items-center gap-3 text-xs">
+        <span class="font-bold text-gray-900">Pilihan kepedasan:</span>
+        <div id="spice-default-pills" class="flex flex-wrap items-center gap-2"></div>
+        <span class="text-[11px] text-gray-400">(Klik untuk mengatur default kepedasan pelanggan)</span>
+      </div>
+    </div>
+  </main>
+
+  <!-- Modal Add/Edit Menu -->
+  <div id="menu-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-3xl w-full max-w-md p-6 shadow-2xl space-y-4 modal-card-anim max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-2 border-b border-gray-100">
+        <h3 class="font-bold text-base text-gray-900" id="mm-title">Tambah Menu</h3>
+        <button type="button" id="mm-close" class="text-gray-400 hover:text-gray-700 font-bold text-lg">✕</button>
+      </div>
+
+      <form id="menu-form" class="space-y-3.5 text-xs">
+        <input type="hidden" id="mm-id">
+        <div>
+          <label class="block font-semibold text-gray-700 mb-1">Nama Menu</label>
+          <input type="text" id="mm-name" required placeholder="Contoh: Kebab Jumbo Spesial" class="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-[#c92a2a]">
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-gray-700 mb-1">Kategori</label>
+            <select id="mm-category" class="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-[#c92a2a]">
+              <option value="Kebab">Kebab</option>
+              <option value="Burger">Burger</option>
+              <option value="Minuman">Minuman</option>
+              <option value="Paket">Paket</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold text-gray-700 mb-1">Harga (Rp)</label>
+            <input type="number" id="mm-price" required min="500" placeholder="10000" class="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-[#c92a2a]">
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-semibold text-gray-700 mb-1">Deskripsi Singkat</label>
+          <input type="text" id="mm-desc" placeholder="Contoh: Kebab ukuran besar dengan daging melimpah." class="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-[#c92a2a]">
+        </div>
+
+        <div>
+          <label class="block font-semibold text-gray-700 mb-1">Foto Menu</label>
+          <div class="flex items-center gap-3">
+            <img id="mm-img-preview" src="/assets/images/kebab-large.jpg" class="w-16 h-16 rounded-xl object-cover border border-gray-200 shrink-0">
+            <div class="flex-1 space-y-1.5">
+              <select id="mm-preset-img" class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs">
+                <option value="/assets/images/kebab-mini.jpg">Foto Kebab Mini</option>
+                <option value="/assets/images/kebab-large.jpg">Foto Kebab Large</option>
+                <option value="/assets/images/kebab-black.jpg">Foto Kebab Black</option>
+                <option value="/assets/images/burger.jpg">Foto Burger</option>
+              </select>
+              <label class="inline-block text-[11px] font-bold text-[#c92a2a] cursor-pointer hover:underline">
+                <span>Atau upload foto sendiri...</span>
+                <input type="file" id="mm-file" accept="image/*" class="hidden">
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-3 border-t border-gray-100">
+          <button type="button" id="mm-cancel" class="border border-gray-300 text-gray-700 px-4 py-2 rounded-xl font-semibold">Batal</button>
+          <button type="submit" class="bg-[#c92a2a] hover:bg-[#b02222] text-white px-5 py-2 rounded-xl font-bold">Simpan Menu</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Add/Edit Topping -->
+  <div id="topping-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-3xl w-full max-w-sm p-6 shadow-2xl space-y-4 modal-card-anim">
+      <div class="flex items-center justify-between pb-2 border-b border-gray-100">
+        <h3 class="font-bold text-base text-gray-900" id="tm-title">Tambah Topping</h3>
+        <button type="button" id="tm-close" class="text-gray-400 hover:text-gray-700 font-bold text-lg">✕</button>
+      </div>
+      <form id="topping-form" class="space-y-3.5 text-xs">
+        <input type="hidden" id="tm-id">
+        <div>
+          <label class="block font-semibold text-gray-700 mb-1">Nama Topping</label>
+          <input type="text" id="tm-name" required placeholder="Contoh: Sosis Panggang" class="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-[#c92a2a]">
+        </div>
+        <div>
+          <label class="block font-semibold text-gray-700 mb-1">Harga Tambahan (Rp)</label>
+          <input type="number" id="tm-price" required min="0" placeholder="3000" class="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-[#c92a2a]">
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="tm-cancel" class="border border-gray-300 text-gray-700 px-4 py-2 rounded-xl font-semibold">Batal</button>
+          <button type="submit" class="bg-[#c92a2a] hover:bg-[#b02222] text-white px-5 py-2 rounded-xl font-bold">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Custom Confirm Delete Modal -->
+  <div id="confirm-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-3xl w-full max-w-xs p-6 shadow-2xl text-center space-y-4 modal-card-anim">
+      <h3 class="font-bold text-sm text-gray-900" id="cm-title">Hapus Item?</h3>
+      <p class="text-xs text-gray-500" id="cm-desc"></p>
+      <div class="flex gap-2">
+        <button type="button" id="cm-cancel" class="flex-1 border border-gray-300 text-gray-700 py-2 rounded-xl text-xs font-semibold">Batal</button>
+        <button type="button" id="cm-ok" class="flex-1 bg-red-600 hover:bg-red-700 text-white py-2 rounded-xl text-xs font-bold">Ya, Hapus</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/admin-common.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      if (!KSAdmin.ensureAdminAuth()) return;
+      KSAdmin.renderSidebar('menu');
+
+      let menuItems = [];
+      let toppings = [];
+      let defaultSpice = 'Sedang';
+      let currentImageValue = '/assets/images/kebab-large.jpg';
+
+      function askConfirm(title, desc, onConfirm) {
+        document.getElementById('cm-title').textContent = title;
+        document.getElementById('cm-desc').textContent = desc;
+        const modal = document.getElementById('confirm-modal');
+        modal.classList.remove('hidden');
+        document.getElementById('cm-cancel').onclick = () => modal.classList.add('hidden');
+        document.getElementById('cm-ok').onclick = async () => {
+          modal.classList.add('hidden');
+          await onConfirm();
+        };
+      }
+
+      async function loadAll() {
+        const { ok, data } = await KS.apiFetch('/api/menu');
+        if (!ok || !data.success) return;
+        menuItems = data.menu || [];
+        toppings = data.toppings || [];
+        defaultSpice = data.default_spice || 'Sedang';
+        renderMenuTable();
+        renderToppingsList();
+        renderSpicePills();
+      }
+
+      function renderMenuTable() {
+        document.getElementById('menu-count-label').textContent = `${menuItems.length} menu`;
+        const tbody = document.getElementById('admin-menu-tbody');
+        tbody.innerHTML = menuItems.map((it, idx) => {
+          const avail = Number(it.is_available) === 1;
+          return `
+            <tr class="hover:bg-gray-50/70 transition-colors">
+              <td class="py-3.5 px-4">
+                <img src="${KS.escapeHtml(it.image)}" class="w-12 h-12 rounded-xl object-cover bg-gray-100 shadow-sm">
+              </td>
+              <td class="py-3.5 px-4">
+                <div class="font-bold text-gray-900">${KS.escapeHtml(it.name)}</div>
+                <div class="text-[11px] text-gray-400 font-normal truncate max-w-xs">${KS.escapeHtml(it.description || '')}</div>
+              </td>
+              <td class="py-3.5 px-4 text-gray-500">${KS.escapeHtml(it.category)}</td>
+              <td class="py-3.5 px-4 font-bold text-gray-900 whitespace-nowrap">${KS.formatRupiah(it.price)}</td>
+              <td class="py-3.5 px-4 whitespace-nowrap">
+                <div class="flex items-center gap-2.5">
+                  <label class="relative inline-flex items-center cursor-pointer">
+                    <input type="checkbox" ${avail ? 'checked' : ''} data-toggle-menu="${it.id}" class="sr-only switch-checkbox">
+                    <div class="w-9 h-5 bg-gray-200 rounded-full switch-label transition-colors">
+                      <div class="w-4 h-4 bg-white rounded-full shadow-md switch-ball transition-transform transform translate-x-0.5 mt-0.5"></div>
+                    </div>
+                  </label>
+                  <span class="text-xs font-semibold ${avail ? 'text-emerald-600' : 'text-gray-400'}">${avail ? 'Tersedia' : 'Habis'}</span>
+                </div>
+              </td>
+              <td class="py-3.5 px-4 text-right whitespace-nowrap space-x-1.5">
+                <button type="button" data-edit-menu="${idx}" class="border border-gray-200 hover:border-gray-400 text-gray-700 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all">Edit</button>
+                <button type="button" data-del-menu="${idx}" class="bg-red-50 hover:bg-red-100 text-red-600 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all">Hapus</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        tbody.querySelectorAll('[data-toggle-menu]').forEach(cb => {
+          cb.addEventListener('change', async () => {
+            await KS.apiFetch(`/api/menu/${cb.dataset.toggleMenu}/toggle`, { method: 'PATCH' });
+            KS.showToast('Status ketersediaan menu diperbarui');
+            loadAll();
+          });
+        });
+
+        tbody.querySelectorAll('[data-edit-menu]').forEach(btn => {
+          btn.addEventListener('click', () => openMenuModal(menuItems[Number(btn.dataset.editMenu)]));
+        });
+
+        tbody.querySelectorAll('[data-del-menu]').forEach(btn => {
+          const item = menuItems[Number(btn.dataset.delMenu)];
+          btn.addEventListener('click', () => {
+            askConfirm('Hapus Menu?', `Menu "${item.name}" akan dihapus permanen dari katalog.`, async () => {
+              await KS.apiFetch(`/api/menu/${item.id}`, { method: 'DELETE' });
+              KS.showToast(`Menu "${item.name}" dihapus`);
+              loadAll();
+            });
+          });
+        });
+      }
+
+      function renderToppingsList() {
+        const wrap = document.getElementById('admin-toppings-list');
+        if (toppings.length === 0) {
+          wrap.innerHTML = `<div class="text-xs text-gray-400 py-3">Belum ada topping tambahan.</div>`;
+          return;
+        }
+        wrap.innerHTML = toppings.map((t, idx) => {
+          const avail = Number(t.is_available) === 1;
+          return `
+            <div class="flex items-center justify-between bg-[#fcfaf6] border border-gray-200/80 rounded-2xl px-4 py-3.5">
+              <span class="font-bold text-xs text-gray-900">${KS.escapeHtml(t.name)}</span>
+              <div class="flex items-center gap-3 sm:gap-4">
+                <span class="text-xs text-gray-600 font-medium">+ ${KS.formatRupiah(t.price)}</span>
+                <label class="relative inline-flex items-center cursor-pointer">
+                  <input type="checkbox" ${avail ? 'checked' : ''} data-toggle-top="${t.id}" class="sr-only switch-checkbox">
+                  <div class="w-9 h-5 bg-gray-200 rounded-full switch-label transition-colors">
+                    <div class="w-4 h-4 bg-white rounded-full shadow-md switch-ball transition-transform transform translate-x-0.5 mt-0.5"></div>
+                  </div>
+                </label>
+                <button type="button" data-edit-top="${idx}" class="border border-gray-200 bg-white hover:border-gray-400 text-gray-700 px-3 py-1 rounded-full text-xs font-semibold">Edit</button>
+                <button type="button" data-del-top="${idx}" class="text-red-500 hover:text-red-700 text-xs font-semibold px-1.5">Hapus</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        wrap.querySelectorAll('[data-toggle-top]').forEach(cb => {
+          cb.addEventListener('change', async () => {
+            await KS.apiFetch(`/api/toppings/${cb.dataset.toggleTop}/toggle`, { method: 'PATCH' });
+            KS.showToast('Ketersediaan topping diperbarui');
+            loadAll();
+          });
+        });
+
+        wrap.querySelectorAll('[data-edit-top]').forEach(btn => {
+          btn.addEventListener('click', () => openToppingModal(toppings[Number(btn.dataset.editTop)]));
+        });
+
+        wrap.querySelectorAll('[data-del-top]').forEach(btn => {
+          const t = toppings[Number(btn.dataset.delTop)];
+          btn.addEventListener('click', () => {
+            askConfirm('Hapus Topping?', `Topping "${t.name}" akan dihapus.`, async () => {
+              await KS.apiFetch(`/api/toppings/${t.id}`, { method: 'DELETE' });
+              KS.showToast(`Topping "${t.name}" dihapus`);
+              loadAll();
+            });
+          });
+        });
+      }
+
+      function renderSpicePills() {
+        const spices = ['Pedas', 'Sedang', 'Tidak pedas'];
+        const wrap = document.getElementById('spice-default-pills');
+        wrap.innerHTML = spices.map(sp => {
+          const isDef = sp === defaultSpice;
+          return `
+            <button type="button" data-spice="${sp}" class="px-3.5 py-1.5 rounded-full text-xs transition-all ${isDef ? 'border-2 border-[#c92a2a] bg-red-50 text-[#c92a2a] font-bold' : 'border border-gray-200 bg-white text-gray-700 hover:border-gray-300 font-medium'}">
+              ${sp}${isDef ? ' (default)' : ''}
+            </button>
+          `;
+        }).join('');
+        wrap.querySelectorAll('[data-spice]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            defaultSpice = btn.dataset.spice;
+            await KS.apiFetch('/api/settings', {
+              method: 'PUT',
+              body: JSON.stringify({ default_spice: defaultSpice })
+            });
+            KS.showToast(`Kepedasan default diatur ke "${defaultSpice}"`);
+            renderSpicePills();
+          });
+        });
+      }
+
+      // Menu Modal Wiring
+      const menuModal = document.getElementById('menu-modal');
+      function openMenuModal(item = null) {
+        document.getElementById('mm-title').textContent = item ? `Edit Menu: ${item.name}` : 'Tambah Menu Baru';
+        document.getElementById('mm-id').value = item ? item.id : '';
+        document.getElementById('mm-name').value = item ? item.name : '';
+        document.getElementById('mm-category').value = item ? item.category : 'Kebab';
+        document.getElementById('mm-price').value = item ? item.price : '';
+        document.getElementById('mm-desc').value = item ? (item.description || '') : '';
+        currentImageValue = item ? item.image : '/assets/images/kebab-large.jpg';
+        document.getElementById('mm-img-preview').src = currentImageValue;
+        menuModal.classList.remove('hidden');
+      }
+
+      document.getElementById('btn-add-menu').onclick = () => openMenuModal(null);
+      document.getElementById('mm-close').onclick = () => menuModal.classList.add('hidden');
+      document.getElementById('mm-cancel').onclick = () => menuModal.classList.add('hidden');
+
+      document.getElementById('mm-preset-img').addEventListener('change', (e) => {
+        currentImageValue = e.target.value;
+        document.getElementById('mm-img-preview').src = currentImageValue;
+      });
+
+      document.getElementById('mm-file').addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        try {
+          currentImageValue = await KS.compressImage(file, 800, 0.82);
+          document.getElementById('mm-img-preview').src = currentImageValue;
+        } catch (err) {
+          KS.showToast(err.message, true);
+        }
+      });
+
+      document.getElementById('menu-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('mm-id').value;
+        const payload = {
+          name: document.getElementById('mm-name').value.trim(),
+          category: document.getElementById('mm-category').value,
+          price: Number(document.getElementById('mm-price').value),
+          description: document.getElementById('mm-desc').value.trim(),
+          image: currentImageValue
+        };
+        const { ok, data } = await KS.apiFetch(id ? `/api/menu/${id}` : '/api/menu', {
+          method: id ? 'PUT' : 'POST',
+          body: JSON.stringify(payload)
+        });
+        if (ok && data.success) {
+          menuModal.classList.add('hidden');
+          KS.showToast('Menu berhasil disimpan!');
+          loadAll();
+        } else {
+          KS.showToast(data.message || 'Gagal menyimpan menu.', true);
+        }
+      });
+
+      // Topping Modal Wiring
+      const topModal = document.getElementById('topping-modal');
+      function openToppingModal(t = null) {
+        document.getElementById('tm-title').textContent = t ? `Edit Topping: ${t.name}` : 'Tambah Topping Baru';
+        document.getElementById('tm-id').value = t ? t.id : '';
+        document.getElementById('tm-name').value = t ? t.name : '';
+        document.getElementById('tm-price').value = t ? t.price : '';
+        topModal.classList.remove('hidden');
+      }
+
+      document.getElementById('btn-add-topping').onclick = () => openToppingModal(null);
+      document.getElementById('tm-close').onclick = () => topModal.classList.add('hidden');
+      document.getElementById('tm-cancel').onclick = () => topModal.classList.add('hidden');
+
+      document.getElementById('topping-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('tm-id').value;
+        const payload = {
+          name: document.getElementById('tm-name').value.trim(),
+          price: Number(document.getElementById('tm-price').value)
+        };
+        const { ok, data } = await KS.apiFetch(id ? `/api/toppings/${id}` : '/api/toppings', {
+          method: id ? 'PUT' : 'POST',
+          body: JSON.stringify(payload)
+        });
+        if (ok && data.success) {
+          topModal.classList.add('hidden');
+          KS.showToast('Topping berhasil disimpan!');
+          loadAll();
+        } else {
+          KS.showToast(data.message || 'Gagal menyimpan topping.', true);
+        }
+      });
+
+      await loadAll();
+    });
+  </script>
+</body>
+</html>

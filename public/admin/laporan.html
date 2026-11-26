@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Laporan Penjualan — Admin KEBAB SIMPANG</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="min-h-screen bg-[#fcfaf6] flex flex-col md:flex-row">
+
+  <div id="admin-sidebar-mount"></div>
+
+  <main class="flex-1 p-5 sm:p-8 overflow-y-auto space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-[#1c1917] tracking-tight">Laporan Penjualan</h1>
+        <p class="text-xs text-gray-500 mt-1">Ringkasan omzet, performa menu terlaris, dan rekap transaksi KEBAB SIMPANG.</p>
+      </div>
+
+      <div class="flex items-center gap-2.5 no-print">
+        <button type="button" id="btn-export-csv" class="bg-white border border-gray-300 hover:bg-gray-50 text-gray-800 px-4 py-2 rounded-full text-xs font-bold transition-all">
+          Unduh CSV
+        </button>
+        <button type="button" onclick="window.print()" class="bg-[#c92a2a] hover:bg-[#b02222] text-white px-5 py-2 rounded-full text-xs font-bold transition-all shadow-sm">
+          Cetak Laporan
+        </button>
+      </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-white rounded-2xl border border-gray-200/90 p-5 shadow-sm">
+        <div class="text-xs text-gray-500 font-medium">Total Pendapatan Bersih</div>
+        <div class="text-2xl sm:text-3xl font-extrabold text-[#c92a2a] mt-2" id="rep-revenue">Rp 0</div>
+      </div>
+      <div class="bg-white rounded-2xl border border-gray-200/90 p-5 shadow-sm">
+        <div class="text-xs text-gray-500 font-medium">Pesanan Terkonfirmasi</div>
+        <div class="text-3xl font-extrabold text-emerald-600 mt-2" id="rep-paid-count">0</div>
+      </div>
+      <div class="bg-white rounded-2xl border border-gray-200/90 p-5 shadow-sm">
+        <div class="text-xs text-gray-500 font-medium">Rata-rata per Transaksi</div>
+        <div class="text-2xl sm:text-3xl font-extrabold text-gray-900 mt-2" id="rep-avg">Rp 0</div>
+      </div>
+      <div class="bg-white rounded-2xl border border-gray-200/90 p-5 shadow-sm">
+        <div class="text-xs text-gray-500 font-medium">Menunggu Konfirmasi / Bayar</div>
+        <div class="text-3xl font-extrabold text-amber-600 mt-2" id="rep-waiting">0</div>
+      </div>
+    </div>
+
+    <!-- Top Selling Menu & Status Breakdown -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div class="lg:col-span-7 bg-white rounded-3xl border border-gray-200/90 p-6 shadow-sm space-y-4">
+        <h2 class="font-bold text-gray-900 text-base">Menu Terlaris</h2>
+        <div id="rep-top-items" class="space-y-3.5"></div>
+      </div>
+
+      <div class="lg:col-span-5 bg-white rounded-3xl border border-gray-200/90 p-6 shadow-sm space-y-4">
+        <h2 class="font-bold text-gray-900 text-base">Rekap Status Pesanan</h2>
+        <div id="rep-status-list" class="space-y-2.5 text-xs"></div>
+      </div>
+    </div>
+
+    <!-- Completed/All Transactions Table -->
+    <div class="bg-white rounded-3xl border border-gray-200/90 p-6 shadow-sm space-y-4">
+      <h2 class="font-bold text-gray-900 text-base">Daftar Riwayat Transaksi</h2>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead>
+            <tr class="bg-[#faf6ef] text-[#78716c] font-bold uppercase text-[10px] tracking-wider">
+              <th class="py-3 px-4 rounded-l-xl">NO. PESANAN</th>
+              <th class="py-3 px-4">PEMESAN</th>
+              <th class="py-3 px-4">RINCIAN MENU</th>
+              <th class="py-3 px-4">SUBTOTAL</th>
+              <th class="py-3 px-4">KODE UNIK</th>
+              <th class="py-3 px-4">TOTAL BAYAR</th>
+              <th class="py-3 px-4 rounded-r-xl">STATUS</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100 text-gray-700" id="rep-orders-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/admin-common.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      if (!KSAdmin.ensureAdminAuth()) return;
+      KSAdmin.renderSidebar('laporan');
+
+      const [statsRes, ordersRes] = await Promise.all([
+        KS.apiFetch('/api/stats'),
+        KS.apiFetch('/api/orders')
+      ]);
+
+      const s = (statsRes.data && statsRes.data.stats) || {};
+      const orders = (ordersRes.data && ordersRes.data.orders) || [];
+
+      document.getElementById('rep-revenue').textContent = KS.formatRupiah(s.pendapatanHariIni || 0);
+      document.getElementById('rep-paid-count').textContent = s.paidOrdersCount || 0;
+      document.getElementById('rep-avg').textContent = KS.formatRupiah(s.rataRataTransaksi || 0);
+      document.getElementById('rep-waiting').textContent = (s.perluKonfirmasi || 0) + (s.menungguBayar || 0);
+
+      // Top items bars
+      const topItems = s.topItems || [];
+      const maxQty = topItems.reduce((m, x) => Math.max(m, x.qty), 1);
+      document.getElementById('rep-top-items').innerHTML = topItems.length === 0
+        ? `<div class="text-xs text-gray-400">Belum ada data penjualan menu.</div>`
+        : topItems.map(it => {
+            const pct = Math.round((it.qty / maxQty) * 100);
+            return `
+              <div class="space-y-1.5">
+                <div class="flex justify-between text-xs">
+                  <span class="font-bold text-gray-900">${KS.escapeHtml(it.name)}</span>
+                  <span class="text-gray-500 font-medium">${it.qty} terjual · <strong class="text-gray-800">${KS.formatRupiah(it.revenue)}</strong></span>
+                </div>
+                <div class="w-full h-2.5 bg-gray-100 rounded-full overflow-hidden">
+                  <div class="h-full bg-[#c92a2a] rounded-full" style="width: ${pct}%;"></div>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+      const breakdown = [
+        { label: 'Selesai', val: s.selesai || 0, cls: 'bg-gray-100 text-gray-800' },
+        { label: 'Siap diambil', val: s.siapDiambil || 0, cls: 'bg-emerald-50 text-emerald-700' },
+        { label: 'Sedang diproses', val: s.diproses || 0, cls: 'bg-amber-50 text-amber-700' },
+        { label: 'Perlu konfirmasi bukti', val: s.perluKonfirmasi || 0, cls: 'bg-blue-50 text-blue-600' },
+        { label: 'Menunggu pembayaran', val: s.menungguBayar || 0, cls: 'bg-red-50 text-red-600' }
+      ];
+      document.getElementById('rep-status-list').innerHTML = breakdown.map(b => `
+        <div class="flex items-center justify-between p-3 rounded-2xl bg-[#fcfaf6] border border-gray-100">
+          <span class="font-medium text-gray-700">${b.label}</span>
+          <span class="px-3 py-0.5 rounded-full font-bold ${b.cls}">${b.val} pesanan</span>
+        </div>
+      `).join('');
+
+      document.getElementById('rep-orders-tbody').innerHTML = orders.map(o => `
+        <tr class="hover:bg-gray-50/70">
+          <td class="py-3.5 px-4 font-bold text-gray-900">#${KS.escapeHtml(o.order_no)}</td>
+          <td class="py-3.5 px-4">${KS.escapeHtml(o.customer_name || 'Pelanggan')}<div class="text-[11px] text-gray-400">${KS.escapeHtml(o.customer_wa)}</div></td>
+          <td class="py-3.5 px-4">${(o.items || []).map(i => `${i.qty}x ${KS.escapeHtml(i.name)}`).join(', ')}</td>
+          <td class="py-3.5 px-4">${KS.formatRupiah(o.subtotal)}</td>
+          <td class="py-3.5 px-4">${KS.formatRupiah(o.unique_code)}</td>
+          <td class="py-3.5 px-4 font-bold text-[#c92a2a]">${KS.formatRupiah(o.total_amount)}</td>
+          <td class="py-3.5 px-4 font-semibold">${KS.escapeHtml(o.status)}</td>
+        </tr>
+      `).join('');
+
+      // CSV Export
+      document.getElementById('btn-export-csv').addEventListener('click', () => {
+        const headers = ['No Pesanan', 'Nama Pemesan', 'WhatsApp', 'Item', 'Subtotal', 'Kode Unik', 'Total', 'Status', 'Waktu'];
+        const rows = orders.map(o => [
+          o.order_no,
+          o.customer_name || 'Pelanggan',
+          o.customer_wa,
+          (o.items || []).map(i => `${i.qty}x ${i.name}`).join('; '),
+          o.subtotal,
+          o.unique_code,
+          o.total_amount,
+          o.status,
+          o.created_at || ''
+        ]);
+        const csv = [headers, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `laporan-kebab-simpang-${new Date().toISOString().slice(0, 10)}.csv`;
+        a.click();
+      });
+    });
+  </script>
+</body>
+</html>

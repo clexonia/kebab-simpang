@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pesanan Masuk — Admin KEBAB SIMPANG</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="min-h-screen bg-[#fcfaf6] flex flex-col md:flex-row">
+
+  <div id="admin-sidebar-mount"></div>
+
+  <main class="flex-1 p-5 sm:p-8 overflow-y-auto">
+    <!-- Top Header (Matches PDF Page 6) -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6">
+      <div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-[#1c1917] tracking-tight">Pesanan Masuk</h1>
+        <p class="text-xs text-gray-500 mt-1" id="admin-date-text"></p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <div class="relative flex-1 sm:flex-initial">
+          <input type="text" id="orders-search" placeholder="Cari nomor pesanan / WA..." class="w-full sm:w-64 bg-white border border-gray-200 rounded-full pl-9 pr-4 py-2 text-xs focus:outline-none focus:border-[#c92a2a]">
+          <svg class="w-3.5 h-3.5 text-gray-400 absolute left-3.5 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+        </div>
+        <a href="/admin/menu" class="bg-[#c92a2a] hover:bg-[#b02222] text-white px-5 py-2 rounded-full text-xs font-bold transition-all shadow-sm">
+          Kelola Menu
+        </a>
+      </div>
+    </div>
+
+    <!-- 4 KPI Stats Cards (Matches PDF Page 6, 100% Real Data) -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+      <div class="bg-white rounded-2xl border border-gray-200/90 p-5 shadow-sm">
+        <div class="text-xs text-gray-500 font-medium">Total pesanan</div>
+        <div class="text-3xl font-extrabold text-gray-900 mt-2" id="kpi-total">0</div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-gray-200/90 p-5 shadow-sm">
+        <div class="text-xs text-gray-500 font-medium">Perlu diproses</div>
+        <div class="text-3xl font-extrabold text-blue-600 mt-2" id="kpi-pending">0</div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-gray-200/90 p-5 shadow-sm">
+        <div class="text-xs text-gray-500 font-medium">Siap diambil</div>
+        <div class="text-3xl font-extrabold text-emerald-600 mt-2" id="kpi-ready">0</div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-gray-200/90 p-5 shadow-sm">
+        <div class="text-xs text-gray-500 font-medium">Pendapatan terkonfirmasi</div>
+        <div class="text-2xl sm:text-3xl font-extrabold text-[#c92a2a] mt-2" id="kpi-revenue">Rp 0</div>
+      </div>
+    </div>
+
+    <!-- Orders Table Card -->
+    <div class="bg-white rounded-3xl border border-gray-200/90 p-6 shadow-sm">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-5">
+        <div class="flex items-center gap-2.5">
+          <h2 class="font-bold text-gray-900 text-base">Pesanan Terbaru</h2>
+          <span class="inline-flex items-center gap-1 text-[11px] text-emerald-600 font-semibold bg-emerald-50 px-2.5 py-0.5 rounded-full">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Live
+          </span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2" id="status-filter-tabs"></div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead>
+            <tr class="bg-[#faf6ef] text-[#78716c] font-bold uppercase text-[10px] tracking-wider">
+              <th class="py-3 px-4 rounded-l-xl">NO. PESANAN</th>
+              <th class="py-3 px-4">NOMOR WA</th>
+              <th class="py-3 px-4">ITEM & CATATAN</th>
+              <th class="py-3 px-4">TOTAL</th>
+              <th class="py-3 px-4">BUKTI BAYAR</th>
+              <th class="py-3 px-4">STATUS</th>
+              <th class="py-3 px-4 text-right rounded-r-xl">AKSI</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100 font-medium text-gray-700" id="orders-tbody">
+            <tr><td colspan="7" class="py-10 text-center text-gray-400">Memuat data pesanan...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <!-- Proof Inspection Modal -->
+  <div id="proof-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-3xl w-full max-w-md overflow-hidden shadow-2xl p-6 space-y-4 modal-card-anim">
+      <div class="flex items-center justify-between pb-2 border-b border-gray-100">
+        <h3 class="font-bold text-sm text-gray-900" id="pm-title">Bukti Pembayaran</h3>
+        <button type="button" id="pm-close" class="text-gray-400 hover:text-gray-700 text-lg font-bold">✕</button>
+      </div>
+
+      <div class="rounded-2xl overflow-hidden border border-gray-200 bg-gray-50 max-h-80 flex items-center justify-center p-2">
+        <img id="pm-img" src="" alt="Bukti Bayar" class="max-h-72 max-w-full rounded-xl object-contain">
+      </div>
+
+      <div class="bg-[#fcfaf6] p-3.5 rounded-2xl border border-gray-200 text-xs space-y-1.5">
+        <div class="flex justify-between text-gray-600">
+          <span>Pemesan:</span>
+          <span class="font-bold text-gray-900" id="pm-customer"></span>
+        </div>
+        <div class="flex justify-between text-gray-600">
+          <span>Nominal Tagihan:</span>
+          <span class="font-extrabold text-[#c92a2a]" id="pm-amount"></span>
+        </div>
+        <div class="flex justify-between text-gray-600">
+          <span>Status Saat Ini:</span>
+          <span class="font-bold text-gray-800" id="pm-status"></span>
+        </div>
+      </div>
+
+      <div id="pm-actions" class="flex items-center gap-2 pt-1"></div>
+    </div>
+  </div>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/admin-common.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      if (!KSAdmin.ensureAdminAuth()) return;
+      KSAdmin.renderSidebar('orders');
+      document.getElementById('admin-date-text').textContent = KSAdmin.formatIndoDate();
+
+      const tabs = ['Semua', 'Perlu konfirmasi', 'Diproses', 'Siap diambil', 'Selesai', 'Menunggu bayar'];
+      let activeStatus = 'Semua';
+      let allOrders = [];
+
+      const tabsWrap = document.getElementById('status-filter-tabs');
+      const searchInput = document.getElementById('orders-search');
+      const tbody = document.getElementById('orders-tbody');
+
+      function drawTabs() {
+        tabsWrap.innerHTML = tabs.map(st => {
+          const count = st === 'Semua' ? allOrders.length : allOrders.filter(o => o.status === st).length;
+          const active = st === activeStatus;
+          return `
+            <button type="button" data-tab="${st}" class="px-3.5 py-1.5 rounded-full text-xs transition-all ${active ? 'bg-[#1c1917] text-white font-semibold' : 'bg-white border border-gray-200 text-gray-600 hover:border-gray-300 font-medium'}">
+              ${st} <span class="${active ? 'text-gray-300' : 'text-gray-400'} ml-0.5">(${count})</span>
+            </button>
+          `;
+        }).join('');
+        tabsWrap.querySelectorAll('[data-tab]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            activeStatus = btn.dataset.tab;
+            drawTabs();
+            renderTable();
+          });
+        });
+      }
+
+      function statusBadge(st) {
+        const styles = {
+          'Perlu konfirmasi': 'bg-blue-50 text-blue-600',
+          'Diproses': 'bg-amber-50 text-amber-700',
+          'Siap diambil': 'bg-emerald-50 text-emerald-700',
+          'Selesai': 'bg-gray-100 text-gray-700',
+          'Menunggu bayar': 'bg-red-50 text-red-600',
+          'Dibatalkan': 'bg-gray-100 text-gray-400'
+        };
+        return `<span class="inline-flex px-2.5 py-1 rounded-full text-[11px] font-semibold ${styles[st] || 'bg-gray-100 text-gray-600'}">${KS.escapeHtml(st)}</span>`;
+      }
+
+      function actionBtnHtml(order) {
+        if (order.status === 'Perlu konfirmasi') {
+          return `<button type="button" data-advance="${order.order_no}" data-next="Diproses" class="bg-[#c92a2a] hover:bg-[#b02222] text-white px-4 py-1.5 rounded-full text-xs font-semibold transition-all shadow-sm">Konfirmasi</button>`;
+        }
+        if (order.status === 'Diproses') {
+          return `<button type="button" data-advance="${order.order_no}" data-next="Siap diambil" class="bg-[#b91c1c] hover:bg-[#991b1b] text-white px-4 py-1.5 rounded-full text-xs font-semibold transition-all shadow-sm">Tandai siap</button>`;
+        }
+        if (order.status === 'Siap diambil') {
+          return `<button type="button" data-advance="${order.order_no}" data-next="Selesai" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-1.5 rounded-full text-xs font-semibold transition-all shadow-sm">Selesai</button>`;
+        }
+        if (order.status === 'Selesai') {
+          return `<span class="text-xs font-bold text-emerald-600">✓ Selesai</span>`;
+        }
+        if (order.status === 'Dibatalkan') {
+          return `<span class="text-xs text-gray-400">Dibatalkan</span>`;
+        }
+        return `<span class="inline-block bg-gray-100 text-gray-400 px-3.5 py-1.5 rounded-full text-xs font-semibold">Menunggu</span>`;
+      }
+
+      async function updateStatus(orderNo, nextStatus) {
+        const { ok, data } = await KS.apiFetch(`/api/orders/${encodeURIComponent(orderNo)}/status`, {
+          method: 'PATCH',
+          body: JSON.stringify({ status: nextStatus })
+        });
+        if (ok && data.success) {
+          KS.showToast(`Pesanan #${orderNo} diperbarui ke "${nextStatus}"`);
+          document.getElementById('proof-modal').classList.add('hidden');
+          await refreshAll();
+        } else {
+          KS.showToast(data.message || 'Gagal memperbarui status.', true);
+        }
+      }
+
+      function openProof(order) {
+        document.getElementById('pm-title').textContent = `Bukti Pembayaran #${order.order_no}`;
+        document.getElementById('pm-img').src = order.proof_image;
+        document.getElementById('pm-customer').textContent = `${order.customer_name || 'Pelanggan'} (${order.customer_wa})`;
+        document.getElementById('pm-amount').textContent = KS.formatRupiah(order.total_amount);
+        document.getElementById('pm-status').textContent = order.status;
+
+        const actionsEl = document.getElementById('pm-actions');
+        if (order.status === 'Perlu konfirmasi') {
+          actionsEl.innerHTML = `
+            <button type="button" id="pm-reject" class="flex-1 border border-red-200 text-red-600 hover:bg-red-50 py-2.5 rounded-xl font-bold text-xs">Tolak / Minta Ulang</button>
+            <button type="button" id="pm-approve" class="flex-1 bg-[#c92a2a] hover:bg-[#b02222] text-white py-2.5 rounded-xl font-bold text-xs">Konfirmasi & Proses</button>
+          `;
+          document.getElementById('pm-reject').onclick = () => updateStatus(order.order_no, 'Menunggu bayar');
+          document.getElementById('pm-approve').onclick = () => updateStatus(order.order_no, 'Diproses');
+        } else {
+          actionsEl.innerHTML = `<button type="button" id="pm-done-close" class="w-full bg-gray-900 hover:bg-black text-white py-2.5 rounded-xl font-bold text-xs">Tutup</button>`;
+          document.getElementById('pm-done-close').onclick = () => document.getElementById('proof-modal').classList.add('hidden');
+        }
+        document.getElementById('proof-modal').classList.remove('hidden');
+      }
+
+      document.getElementById('pm-close').addEventListener('click', () => {
+        document.getElementById('proof-modal').classList.add('hidden');
+      });
+
+      function renderTable() {
+        const q = searchInput.value.trim().toLowerCase();
+        const filtered = allOrders.filter(o => {
+          const matchStatus = activeStatus === 'Semua' || o.status === activeStatus;
+          const matchQ = !q ||
+            o.order_no.toLowerCase().includes(q) ||
+            (o.customer_wa || '').toLowerCase().includes(q) ||
+            (o.customer_name || '').toLowerCase().includes(q) ||
+            (o.notes || '').toLowerCase().includes(q);
+          return matchStatus && matchQ;
+        });
+
+        if (filtered.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-gray-400">Tidak ada pesanan pada filter ini.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = filtered.map((order, idx) => {
+          const itemsStr = (order.items || []).map(i => `${i.qty}x ${KS.escapeHtml(i.name)} <span class="text-gray-400">(${KS.escapeHtml(i.variant || '')})</span>`).join('<br>');
+          const notesHtml = order.notes
+            ? `<div class="mt-1.5 inline-block bg-amber-50 border border-amber-200 text-[#854d0e] px-2 py-0.5 rounded-md text-[11px]">Catatan: ${KS.escapeHtml(order.notes)}</div>`
+            : '';
+          const waDigits = String(order.customer_wa || '').replace(/\D/g, '').replace(/^0/, '62');
+          return `
+            <tr class="hover:bg-gray-50/70 transition-colors">
+              <td class="py-4 px-4 font-bold text-gray-900 whitespace-nowrap">
+                <a href="/status?order=${encodeURIComponent(order.order_no)}" target="_blank" class="hover:text-[#c92a2a]">#${KS.escapeHtml(order.order_no)}</a>
+                <div class="text-[11px] text-gray-400 font-normal">${KS.escapeHtml(order.customer_name || '')}</div>
+              </td>
+              <td class="py-4 px-4 whitespace-nowrap">
+                <a href="https://wa.me/${waDigits}" target="_blank" rel="noopener" class="hover:text-emerald-600 hover:underline">${KS.escapeHtml(order.customer_wa)}</a>
+              </td>
+              <td class="py-4 px-4 leading-relaxed min-w-[210px]">
+                ${itemsStr}
+                ${notesHtml}
+              </td>
+              <td class="py-4 px-4 font-bold text-gray-900 whitespace-nowrap">${KS.formatRupiah(order.total_amount)}</td>
+              <td class="py-4 px-4 whitespace-nowrap">
+                ${order.proof_image
+                  ? `<button type="button" data-proof-idx="${idx}" class="text-[#c92a2a] hover:underline font-semibold">Lihat bukti</button>`
+                  : `<span class="text-gray-400">—</span>`}
+              </td>
+              <td class="py-4 px-4 whitespace-nowrap">${statusBadge(order.status)}</td>
+              <td class="py-4 px-4 text-right whitespace-nowrap">${actionBtnHtml(order)}</td>
+            </tr>
+          `;
+        }).join('');
+
+        tbody.querySelectorAll('[data-proof-idx]').forEach(btn => {
+          btn.addEventListener('click', () => openProof(filtered[Number(btn.dataset.proofIdx)]));
+        });
+        tbody.querySelectorAll('[data-advance]').forEach(btn => {
+          btn.addEventListener('click', () => updateStatus(btn.dataset.advance, btn.dataset.next));
+        });
+      }
+
+      async function refreshAll() {
+        const [statsRes, ordersRes] = await Promise.all([
+          KS.apiFetch('/api/stats'),
+          KS.apiFetch('/api/orders')
+        ]);
+        if (statsRes.ok && statsRes.data.success) {
+          const s = statsRes.data.stats;
+          document.getElementById('kpi-total').textContent = s.pesananHariIni;
+          document.getElementById('kpi-pending').textContent = s.perluDiproses;
+          document.getElementById('kpi-ready').textContent = s.siapDiambil;
+          document.getElementById('kpi-revenue').textContent = KS.formatRupiah(s.pendapatanHariIni);
+        }
+        if (ordersRes.ok && ordersRes.data.success) {
+          allOrders = ordersRes.data.orders || [];
+          drawTabs();
+          renderTable();
+        }
+      }
+
+      searchInput.addEventListener('input', renderTable);
+      await refreshAll();
+      setInterval(refreshAll, 6000);
+    });
+  </script>
+</body>
+</html>

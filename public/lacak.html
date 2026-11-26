@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lacak & Riwayat Pesanan — KEBAB SIMPANG</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-red-100 selection:text-red-900">
+
+  <div id="ks-navbar"></div>
+
+  <main class="max-w-4xl mx-auto px-4 sm:px-6 py-10 w-full flex-1 space-y-8">
+    <!-- Search Card -->
+    <div class="bg-white rounded-3xl border border-gray-200/90 p-6 sm:p-8 shadow-sm space-y-5">
+      <div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-[#1c1917] tracking-tight">Lacak Status Pesanan</h1>
+        <p class="text-xs sm:text-sm text-gray-500 mt-1">Masukkan nomor pesanan (contoh: <strong>KS-0142</strong>) atau nomor WhatsApp yang kamu gunakan saat checkout.</p>
+      </div>
+
+      <form id="track-form" class="flex flex-col sm:flex-row gap-3">
+        <input type="text" id="track-query" required placeholder="Contoh: KS-0142 atau 0812 3456 7890" class="flex-1 border border-gray-200 rounded-xl px-4 py-3 text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:border-[#c92a2a] focus:ring-1 focus:ring-[#c92a2a]">
+        <button type="submit" id="track-btn" class="bg-[#c92a2a] hover:bg-[#b02222] text-white px-6 py-3 rounded-xl font-bold text-sm transition-all shadow-sm shrink-0">
+          Cari Pesanan
+        </button>
+      </form>
+
+      <!-- Recent Local Orders Quick Chips -->
+      <div id="recent-orders-chips" class="hidden pt-2 border-t border-gray-100">
+        <span class="text-[11px] text-gray-400 font-semibold mr-2">Pesanan terakhir di perangkat ini:</span>
+        <div id="recent-chips-list" class="inline-flex flex-wrap gap-2 mt-1"></div>
+      </div>
+    </div>
+
+    <!-- Search / Account Results -->
+    <div id="orders-result-section" class="space-y-4"></div>
+  </main>
+
+  <div id="ks-footer"></div>
+
+  <script src="/js/common.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      KS.renderNavbar('lacak');
+      KS.renderFooter();
+
+      const form = document.getElementById('track-form');
+      const input = document.getElementById('track-query');
+      const resultSec = document.getElementById('orders-result-section');
+      const user = KS.getUser();
+
+      function statusBadgeHtml(status) {
+        const map = {
+          'Menunggu bayar': 'bg-red-50 text-red-600 border-red-100',
+          'Perlu konfirmasi': 'bg-blue-50 text-blue-600 border-blue-100',
+          'Diproses': 'bg-amber-50 text-amber-700 border-amber-100',
+          'Siap diambil': 'bg-emerald-50 text-emerald-700 border-emerald-100',
+          'Selesai': 'bg-gray-100 text-gray-700 border-gray-200',
+          'Dibatalkan': 'bg-gray-100 text-gray-500 border-gray-200'
+        };
+        const cls = map[status] || 'bg-gray-100 text-gray-700 border-gray-200';
+        return `<span class="px-3 py-1 rounded-full text-[11px] font-bold border ${cls}">${KS.escapeHtml(status)}</span>`;
+      }
+
+      function renderOrderList(title, orders) {
+        if (!orders || orders.length === 0) {
+          resultSec.innerHTML = `
+            <div class="bg-white rounded-3xl border border-gray-200/90 p-8 text-center space-y-2">
+              <p class="text-sm font-bold text-gray-800">Pesanan tidak ditemukan</p>
+              <p class="text-xs text-gray-500">Pastikan nomor pesanan (misal KS-0142) atau nomor WhatsApp sudah benar.</p>
+            </div>
+          `;
+          return;
+        }
+
+        resultSec.innerHTML = `
+          <h2 class="font-extrabold text-gray-900 text-lg">${KS.escapeHtml(title)} (${orders.length})</h2>
+          <div class="space-y-3">
+            ${orders.map(o => {
+              const summary = (o.items || []).map(i => `${i.qty}x ${i.name}`).join(', ');
+              const targetHref = o.status === 'Menunggu bayar'
+                ? `/pembayaran?order=${encodeURIComponent(o.order_no)}`
+                : `/status?order=${encodeURIComponent(o.order_no)}`;
+              const btnLabel = o.status === 'Menunggu bayar' ? 'Lanjut Bayar QRIS' : 'Lihat Status Detail';
+              return `
+                <div class="bg-white rounded-2xl border border-gray-200/90 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:border-gray-300 transition-all">
+                  <div class="space-y-1">
+                    <div class="flex items-center gap-2.5 flex-wrap">
+                      <span class="font-extrabold text-base text-[#c92a2a]">#${KS.escapeHtml(o.order_no)}</span>
+                      ${statusBadgeHtml(o.status)}
+                    </div>
+                    <p class="text-xs font-semibold text-gray-800">${KS.escapeHtml(summary)}</p>
+                    <p class="text-[11px] text-gray-400">WA: ${KS.escapeHtml(o.customer_wa)} · Total: <strong class="text-gray-700">${KS.formatRupiah(o.total_amount)}</strong></p>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <a href="${targetHref}" class="${o.status === 'Menunggu bayar' ? 'bg-[#c92a2a] text-white hover:bg-[#b02222]' : 'bg-gray-900 text-white hover:bg-black'} px-4 py-2.5 rounded-xl text-xs font-bold transition-all">
+                      ${btnLabel} →
+                    </a>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+
+      // Render recent local orders chips
+      const recents = KS.getRecentOrders();
+      if (recents.length > 0) {
+        document.getElementById('recent-orders-chips').classList.remove('hidden');
+        document.getElementById('recent-chips-list').innerHTML = recents.map(r => `
+          <a href="/status?order=${encodeURIComponent(r.order_no)}" class="px-3 py-1 rounded-full bg-red-50 text-[#c92a2a] border border-red-200 text-xs font-bold hover:bg-red-100 transition-colors">
+            #${KS.escapeHtml(r.order_no)}
+          </a>
+        `).join('');
+      }
+
+      // Auto-load logged in customer's order history
+      if (user) {
+        const { data } = await KS.apiFetch(`/api/customer/orders?wa=${encodeURIComponent(user.phone || '')}`);
+        if (data.success && data.orders && data.orders.length > 0) {
+          renderOrderList('Riwayat Pesanan Akun Kamu', data.orders);
+        }
+      }
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const raw = input.value.trim();
+        if (!raw) return;
+
+        const cleanUpper = raw.replace(/^#/, '').toUpperCase();
+        if (cleanUpper.startsWith('KS-')) {
+          const { ok, data } = await KS.apiFetch(`/api/orders/${encodeURIComponent(cleanUpper)}`);
+          if (ok && data.success && data.order) {
+            if (data.order.status === 'Menunggu bayar') {
+              window.location.href = `/pembayaran?order=${encodeURIComponent(data.order.order_no)}`;
+            } else {
+              window.location.href = `/status?order=${encodeURIComponent(data.order.order_no)}`;
+            }
+            return;
+          }
+          renderOrderList('Hasil Pencarian', []);
+        } else {
+          // Search by WA number
+          const { data } = await KS.apiFetch(`/api/customer/orders?wa=${encodeURIComponent(raw)}`);
+          renderOrderList(`Pesanan untuk Nomor WA "${raw}"`, data.orders || []);
+        }
+      });
+    });
+  </script>
+</body>
+</html>

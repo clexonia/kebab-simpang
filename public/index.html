@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KEBAB SIMPANG — Pesan Online Ambil di Counter</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-red-100 selection:text-red-900">
+
+  <div id="ks-navbar"></div>
+
+  <main class="flex-1">
+    <!-- Hero Section (Matches PDF Page 1) -->
+    <section class="max-w-6xl mx-auto px-4 sm:px-6 pt-8 pb-12">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+        <div class="lg:col-span-7 space-y-6">
+          <div id="hero-tagline" class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-semibold bg-[#fef3c7] text-[#854d0e] border border-[#fde68a]">
+            Pesan online · Ambil di counter
+          </div>
+
+          <h1 class="text-4xl sm:text-5xl lg:text-[48px] font-extrabold text-[#1c1917] tracking-tight leading-[1.12]">
+            Kebab hangat, tinggal <br class="hidden sm:inline">pesan online.
+          </h1>
+
+          <p class="text-gray-500 text-sm sm:text-base leading-relaxed max-w-lg">
+            Pilih menu favoritmu, bayar lewat QRIS, lalu ambil di counter. Pesanan langsung dibuat begitu pembayaran dikonfirmasi.
+          </p>
+
+          <div class="flex flex-wrap items-center gap-3 pt-1">
+            <a href="#menu-favorit" class="bg-[#c92a2a] hover:bg-[#b02222] text-white px-6 py-3 rounded-full font-semibold text-sm transition-all shadow-sm">
+              Pesan Sekarang
+            </a>
+            <a href="/menu" class="bg-white border-2 border-[#c92a2a] text-[#c92a2a] hover:bg-red-50 px-6 py-2.5 rounded-full font-semibold text-sm transition-all">
+              Lihat Menu
+            </a>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-5 sm:gap-6 pt-2 text-xs text-gray-600 font-medium">
+            <div class="flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+              <span>Bayar pakai QRIS</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+              <span>Cek status pesanan</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+              <span id="hero-prep-time">Siap 5-10 menit</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5">
+          <div class="relative rounded-3xl overflow-hidden shadow-md border border-gray-200/80">
+            <img src="/assets/images/hero-banner.jpg" alt="Kebab Simpang Sajian Segar" class="w-full h-[300px] sm:h-[360px] object-cover">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Menu Favorit & Sticky Cart Section (Matches PDF Page 1) -->
+    <section id="menu-favorit" class="max-w-6xl mx-auto px-4 sm:px-6 py-8">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6">
+        <div>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-[#1c1917] tracking-tight">Menu Favorit</h2>
+          <p class="text-xs sm:text-sm text-gray-500 mt-1">Pilih menu, tambah ke keranjang, lalu bayar pakai QRIS.</p>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap" id="home-category-pills">
+          <button type="button" data-cat="Semua" class="px-5 py-2 rounded-full text-xs font-semibold transition-all bg-[#c92a2a] text-white shadow-sm">Semua</button>
+          <button type="button" data-cat="Kebab" class="px-5 py-2 rounded-full text-xs font-semibold transition-all bg-white border border-gray-200 text-gray-700 hover:border-gray-300">Kebab</button>
+          <button type="button" data-cat="Burger" class="px-5 py-2 rounded-full text-xs font-semibold transition-all bg-white border border-gray-200 text-gray-700 hover:border-gray-300">Burger</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div class="lg:col-span-8 space-y-6">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-5" id="home-menu-grid">
+            <div class="col-span-full py-12 text-center text-xs text-gray-400">Memuat menu favorit...</div>
+          </div>
+          <div class="text-center pt-2">
+            <a href="/menu" class="inline-flex items-center gap-2 text-xs font-bold text-[#c92a2a] hover:underline">
+              <span>Buka Halaman Katalog Menu Lengkap & Pencarian →</span>
+            </a>
+          </div>
+        </div>
+
+        <div id="sticky-cart-sidebar" class="lg:col-span-4 lg:sticky lg:top-24"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="ks-footer"></div>
+
+  <script src="/js/common.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      KS.renderNavbar('beranda');
+      KS.renderFooter();
+      KS.renderStickyCart('sticky-cart-sidebar');
+
+      const menuGrid = document.getElementById('home-menu-grid');
+      const pillsWrap = document.getElementById('home-category-pills');
+
+      const [cfg, menuData] = await Promise.all([
+        KS.getConfig(),
+        KS.getMenuData()
+      ]);
+
+      if (cfg.store_tagline) document.getElementById('hero-tagline').textContent = cfg.store_tagline;
+      if (cfg.prep_time) document.getElementById('hero-prep-time').textContent = 'Siap ' + cfg.prep_time;
+
+      const allItems = menuData.menu || [];
+      const isOpen = menuData.is_open !== false;
+
+      // Dynamic categories from DB
+      const categories = ['Semua', ...new Set(allItems.map(i => i.category))];
+      let currentCat = 'Semua';
+
+      function drawPills() {
+        pillsWrap.innerHTML = categories.map(cat => `
+          <button type="button" data-cat="${KS.escapeHtml(cat)}" class="px-5 py-2 rounded-full text-xs font-semibold transition-all ${cat === currentCat ? 'bg-[#c92a2a] text-white shadow-sm' : 'bg-white border border-gray-200 text-gray-700 hover:border-gray-300'}">
+            ${KS.escapeHtml(cat)}
+          </button>
+        `).join('');
+        pillsWrap.querySelectorAll('[data-cat]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            currentCat = btn.dataset.cat;
+            drawPills();
+            const filtered = currentCat === 'Semua' ? allItems : allItems.filter(x => x.category === currentCat);
+            KS.renderMenuGrid(menuGrid, filtered, isOpen);
+          });
+        });
+      }
+
+      drawPills();
+      KS.renderMenuGrid(menuGrid, allItems, isOpen);
+    });
+  </script>
+</body>
+</html>

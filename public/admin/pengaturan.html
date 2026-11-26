@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pengaturan Toko — Admin KEBAB SIMPANG</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="min-h-screen bg-[#fcfaf6] flex flex-col md:flex-row">
+
+  <div id="admin-sidebar-mount"></div>
+
+  <main class="flex-1 p-5 sm:p-8 overflow-y-auto">
+    <div class="max-w-3xl space-y-6">
+      <div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-[#1c1917] tracking-tight">Pengaturan Toko</h1>
+        <p class="text-xs text-gray-500 mt-1">Kelola status operasional counter, informasi kontak, kode QRIS, dan Google Sign-In.</p>
+      </div>
+
+      <form id="settings-form" class="space-y-6 text-xs">
+        <!-- Card 1: Status Operasional & Profil -->
+        <div class="bg-white rounded-3xl border border-gray-200/90 p-6 shadow-sm space-y-5">
+          <div class="flex items-center justify-between pb-4 border-b border-gray-100">
+            <div>
+              <h2 class="font-bold text-gray-900 text-base">Status Counter Online</h2>
+              <p class="text-gray-500 text-xs mt-0.5">Matikan saklar jika counter sedang istirahat atau tutup.</p>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input type="checkbox" id="set-is-open" checked class="sr-only switch-checkbox">
+              <div class="w-10 h-6 bg-gray-200 rounded-full switch-label transition-colors">
+                <div class="w-5 h-5 bg-white rounded-full shadow-md switch-ball transition-transform transform translate-x-0.5 mt-0.5"></div>
+              </div>
+            </label>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block font-bold text-gray-700 mb-1.5">Tagline Banner Beranda</label>
+              <input type="text" id="set-tagline" class="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-[#c92a2a]">
+            </div>
+            <div>
+              <label class="block font-bold text-gray-700 mb-1.5">Estimasi Waktu Siap</label>
+              <input type="text" id="set-prep" placeholder="5-10 menit" class="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-[#c92a2a]">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block font-bold text-gray-700 mb-1.5">Nomor WhatsApp Counter</label>
+              <input type="text" id="set-wa" class="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-[#c92a2a]">
+            </div>
+            <div>
+              <label class="block font-bold text-gray-700 mb-1.5">Jam Operasional</label>
+              <input type="text" id="set-hours" class="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-[#c92a2a]">
+            </div>
+          </div>
+
+          <div>
+            <label class="block font-bold text-gray-700 mb-1.5">Alamat Lengkap Counter</label>
+            <input type="text" id="set-address" class="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-[#c92a2a]">
+          </div>
+        </div>
+
+        <!-- Card 2: QRIS Payment Settings -->
+        <div class="bg-white rounded-3xl border border-gray-200/90 p-6 shadow-sm space-y-4">
+          <h2 class="font-bold text-gray-900 text-base">Pengaturan Pembayaran QRIS</h2>
+          <div class="flex flex-col sm:flex-row items-start sm:items-center gap-5">
+            <img id="set-qris-preview" src="/assets/images/qris-code.jpg" class="w-28 h-28 rounded-2xl border border-gray-200 object-contain p-2 bg-white shrink-0">
+            <div class="flex-1 space-y-3 w-full">
+              <div>
+                <label class="block font-bold text-gray-700 mb-1">Nama Merchant QRIS</label>
+                <input type="text" id="set-qris-merchant" class="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-[#c92a2a]">
+              </div>
+              <div>
+                <label class="inline-block bg-gray-100 hover:bg-gray-200 text-gray-800 px-4 py-2 rounded-xl font-bold cursor-pointer transition-colors">
+                  <span>Ganti Gambar Kode QRIS</span>
+                  <input type="file" id="set-qris-file" accept="image/*" class="hidden">
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 3: Google OAuth Client ID -->
+        <div class="bg-white rounded-3xl border border-gray-200/90 p-6 shadow-sm space-y-3">
+          <h2 class="font-bold text-gray-900 text-base">Integrasi Login Google (Google Cloud Console)</h2>
+          <p class="text-gray-500 leading-relaxed">
+            Tempelkan <strong>OAuth 2.0 Web Client ID</strong> dari Google Cloud Console di bawah ini agar tombol <em>Lanjutkan dengan Google</em> menggunakan popup resmi Google OAuth. Pastikan domain website ini (<code id="current-origin-code" class="font-bold text-gray-800"></code>) sudah ditambahkan ke <em>Authorized JavaScript origins</em>.
+          </p>
+          <div>
+            <label class="block font-bold text-gray-700 mb-1.5">Google Client ID</label>
+            <input type="text" id="set-google-cid" placeholder="1234567890-xxxx.apps.googleusercontent.com" class="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 font-mono text-xs focus:outline-none focus:border-[#c92a2a]">
+          </div>
+        </div>
+
+        <div class="flex justify-end">
+          <button type="submit" id="btn-save-settings" class="bg-[#c92a2a] hover:bg-[#b02222] text-white px-7 py-3 rounded-full font-bold text-sm transition-all shadow-sm">
+            Simpan Semua Pengaturan
+          </button>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/admin-common.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      if (!KSAdmin.ensureAdminAuth()) return;
+      KSAdmin.renderSidebar('pengaturan');
+
+      document.getElementById('current-origin-code').textContent = window.location.origin;
+
+      let qrisImgVal = '/assets/images/qris-code.jpg';
+      const { ok, data } = await KS.apiFetch('/api/settings');
+      if (ok && data.success && data.settings) {
+        const s = data.settings;
+        document.getElementById('set-is-open').checked = s.is_open !== '0';
+        document.getElementById('set-tagline').value = s.store_tagline || '';
+        document.getElementById('set-prep').value = s.prep_time || '';
+        document.getElementById('set-wa').value = s.store_wa || '';
+        document.getElementById('set-hours').value = s.store_hours || '';
+        document.getElementById('set-address').value = s.store_address || '';
+        document.getElementById('set-qris-merchant').value = s.qris_merchant || 'KEBAB SIMPANG';
+        document.getElementById('set-google-cid').value = s.google_client_id || '';
+        if (s.qris_image) {
+          qrisImgVal = s.qris_image;
+          document.getElementById('set-qris-preview').src = qrisImgVal;
+        }
+      }
+
+      document.getElementById('set-qris-file').addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        try {
+          qrisImgVal = await KS.compressImage(file, 900, 0.88);
+          document.getElementById('set-qris-preview').src = qrisImgVal;
+        } catch (err) {
+          KS.showToast(err.message, true);
+        }
+      });
+
+      document.getElementById('settings-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('btn-save-settings');
+        btn.disabled = true;
+        btn.textContent = 'Menyimpan...';
+
+        const payload = {
+          is_open: document.getElementById('set-is-open').checked ? '1' : '0',
+          store_tagline: document.getElementById('set-tagline').value.trim(),
+          prep_time: document.getElementById('set-prep').value.trim(),
+          store_wa: document.getElementById('set-wa').value.trim(),
+          store_hours: document.getElementById('set-hours').value.trim(),
+          store_address: document.getElementById('set-address').value.trim(),
+          qris_merchant: document.getElementById('set-qris-merchant').value.trim(),
+          qris_image: qrisImgVal,
+          google_client_id: document.getElementById('set-google-cid').value.trim()
+        };
+
+        const res = await KS.apiFetch('/api/settings', {
+          method: 'PUT',
+          body: JSON.stringify(payload)
+        });
+
+        btn.disabled = false;
+        btn.textContent = 'Simpan Semua Pengaturan';
+
+        if (res.ok && res.data.success) {
+          KS.showToast('Pengaturan toko berhasil disimpan!');
+        } else {
+          KS.showToast(res.data.message || 'Gagal menyimpan pengaturan.', true);
+        }
+      });
+    });
+  </script>
+</body>
+</html>

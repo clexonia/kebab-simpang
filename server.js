@@ -1,62 +1,621 @@
-const http = require('http');
-const fs = require('fs');
+const express = require('express');
+const cors = require('cors');
 const path = require('path');
+const crypto = require('crypto');
+const multer = require('multer');
+const { getDb, verifyPassword } = require('./db');
 
+const app = express();
 const PORT = process.env.PORT || 3000;
+const AUTH_SECRET = process.env.AUTH_SECRET || 'kebab-simpang-hmac-secret-2026';
 
-const MIME_TYPES = {
-  '.html': 'text/html; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.json': 'application/json; charset=utf-8',
-  '.png': 'image/png',
-  '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg',
-  '.gif': 'image/gif',
-  '.svg': 'image/svg+xml',
-  '.ico': 'image/x-icon',
-  '.pdf': 'application/pdf',
-};
+// Middleware
+app.use(cors());
+app.use(express.json({ limit: '4mb' }));
+app.use(express.urlencoded({ extended: true, limit: '4mb' }));
 
-const server = http.createServer((req, res) => {
-  let reqPath = decodeURI(req.url.split('?')[0]);
-  if (reqPath === '/' || reqPath === '') {
-    reqPath = '/index.html';
+// Memory storage for serverless compatibility (no EROFS read-only filesystem crashes on Vercel)
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 4 * 1024 * 1024 },
+  fileFilter: function (_req, file, cb) {
+    if (!file.mimetype.startsWith('image/')) {
+      return cb(new Error('Hanya file gambar (JPG, PNG, WEBP) yang diperbolehkan!'));
+    }
+    cb(null, true);
   }
+});
 
-  const filePath = path.join(__dirname, reqPath);
+// ==========================================
+// TOKEN SIGNING & AUTH MIDDLEWARE
+// ==========================================
+function signToken(user) {
+  const payload = Buffer.from(JSON.stringify({
+    id: user.id,
+    email: user.email,
+    name: user.name,
+    phone: user.phone || '',
+    role: user.role,
+    exp: Date.now() + 7 * 24 * 60 * 60 * 1000 // 7 days
+  })).toString('base64url');
+  const sig = crypto.createHmac('sha256', AUTH_SECRET).update(payload).digest('base64url');
+  return `${payload}.${sig}`;
+}
 
-  // Prevent directory traversal
-  if (!filePath.startsWith(__dirname)) {
-    res.writeHead(403, { 'Content-Type': 'text/plain' });
-    res.end('403 Forbidden');
-    return;
+function parseToken(req) {
+  const auth = req.headers.authorization || '';
+  const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+  if (!token || !token.includes('.')) return null;
+  const [payload, sig] = token.split('.');
+  const expected = crypto.createHmac('sha256', AUTH_SECRET).update(payload).digest('base64url');
+  if (sig !== expected) return null;
+  try {
+    const decoded = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    if (decoded.exp && decoded.exp < Date.now()) return null;
+    return decoded;
+  } catch (_) {
+    return null;
   }
+}
 
-  fs.stat(filePath, (err, stats) => {
-    if (err || !stats.isFile()) {
-      res.writeHead(404, { 'Content-Type': 'text/plain' });
-      res.end('404 Not Found');
-      return;
+function requireAdmin(req, res, next) {
+  const user = parseToken(req);
+  if (!user || user.role !== 'admin') {
+    return res.status(401).json({ success: false, message: 'Akses ditolak. Silakan login sebagai Admin terlebih dahulu.' });
+  }
+  req.user = user;
+  next();
+}
+
+// ==========================================
+// PUBLIC CONFIG & AUTH APIs
+// ==========================================
+
+app.get('/api/config', async (_req, res) => {
+  try {
+    const db = await getDb();
+    const settings = await db.getSettings();
+    res.json({ success: true, settings });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.get('/api/auth/me', async (req, res) => {
+  try {
+    const tokenUser = parseToken(req);
+    if (!tokenUser) {
+      return res.status(401).json({ success: false, message: 'Belum login' });
+    }
+    const db = await getDb();
+    const fresh = await db.findUserById(tokenUser.id);
+    res.json({ success: true, user: fresh || tokenUser });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.post('/api/auth/login', async (req, res) => {
+  try {
+    const { email, password } = req.body;
+    if (!email || !password) {
+      return res.status(400).json({ success: false, message: 'Email dan kata sandi wajib diisi.' });
     }
 
-    const ext = path.extname(filePath).toLowerCase();
-    const contentType = MIME_TYPES[ext] || 'application/octet-stream';
+    const db = await getDb();
+    const user = await db.findUserByEmail(email.trim());
+    if (!user || !verifyPassword(password, user.password)) {
+      return res.status(401).json({ success: false, message: 'Email atau kata sandi tidak sesuai.' });
+    }
 
-    res.writeHead(200, {
-      'Content-Type': contentType,
-      'Cache-Control': 'no-cache',
+    const safeUser = {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      phone: user.phone || '',
+      role: user.role
+    };
+    res.json({ success: true, user: safeUser, token: signToken(safeUser) });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.post('/api/auth/register', async (req, res) => {
+  try {
+    const { name, email, phone, password } = req.body;
+    if (!name || !email || !password) {
+      return res.status(400).json({ success: false, message: 'Nama lengkap, email, dan kata sandi wajib diisi.' });
+    }
+    if (String(password).length < 6) {
+      return res.status(400).json({ success: false, message: 'Kata sandi minimal 6 karakter.' });
+    }
+
+    const db = await getDb();
+    const existing = await db.findUserByEmail(email.trim());
+    if (existing) {
+      return res.status(400).json({ success: false, message: 'Email sudah terdaftar. Silakan masuk menggunakan akun tersebut.' });
+    }
+
+    const created = await db.createUser({
+      name: name.trim(),
+      email: email.trim().toLowerCase(),
+      phone: (phone || '').trim(),
+      password,
+      role: 'customer'
     });
 
-    const stream = fs.createReadStream(filePath);
-    stream.pipe(res);
+    res.json({ success: true, user: created, token: signToken(created) });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.post('/api/auth/google', async (req, res) => {
+  try {
+    const { email, name, credential } = req.body;
+    let userEmail = email ? String(email).trim().toLowerCase() : '';
+    let userName = name ? String(name).trim() : '';
+
+    if (credential) {
+      try {
+        const payloadBase64 = credential.split('.')[1];
+        const payloadJson = Buffer.from(payloadBase64, 'base64url').toString('utf8');
+        const payload = JSON.parse(payloadJson);
+        userEmail = (payload.email || userEmail).toLowerCase();
+        userName = payload.name || payload.given_name || userName || 'Pengguna Google';
+      } catch (e) {
+        return res.status(400).json({ success: false, message: 'Token Google tidak valid.' });
+      }
+    }
+
+    if (!userEmail || !userEmail.includes('@')) {
+      return res.status(400).json({ success: false, message: 'Alamat email Google tidak valid.' });
+    }
+
+    const db = await getDb();
+    let user = await db.findUserByEmail(userEmail);
+    if (!user) {
+      const role = userEmail === 'admin@email.com' ? 'admin' : 'customer';
+      user = await db.createUser({
+        name: userName || userEmail.split('@')[0],
+        email: userEmail,
+        phone: '',
+        password: 'google-oauth',
+        role
+      });
+    } else {
+      user = {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        phone: user.phone || '',
+        role: user.role
+      };
+    }
+
+    res.json({ success: true, user, token: signToken(user) });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// ==========================================
+// MENU, TOPPINGS & SETTINGS APIs
+// ==========================================
+
+app.get('/api/menu', async (_req, res) => {
+  try {
+    const db = await getDb();
+    const [menu, toppings, settings] = await Promise.all([
+      db.getMenu(),
+      db.getToppings(),
+      db.getSettings()
+    ]);
+    res.json({
+      success: true,
+      menu,
+      toppings,
+      default_spice: settings.default_spice || 'Sedang',
+      is_open: settings.is_open !== '0'
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.post('/api/menu', requireAdmin, async (req, res) => {
+  try {
+    const { name, category, price, description, image } = req.body;
+    if (!name || !category || !price) {
+      return res.status(400).json({ success: false, message: 'Nama, kategori, dan harga wajib diisi.' });
+    }
+    const db = await getDb();
+    const item = await db.createMenuItem({ name: name.trim(), category: category.trim(), price, description, image });
+    res.json({ success: true, item });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.put('/api/menu/:id', requireAdmin, async (req, res) => {
+  try {
+    const db = await getDb();
+    await db.updateMenuItem(req.params.id, req.body);
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.patch('/api/menu/:id/toggle', requireAdmin, async (req, res) => {
+  try {
+    const db = await getDb();
+    const next = await db.toggleMenuItem(req.params.id);
+    if (next === null) return res.status(404).json({ success: false, message: 'Menu tidak ditemukan.' });
+    res.json({ success: true, is_available: next });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.delete('/api/menu/:id', requireAdmin, async (req, res) => {
+  try {
+    const db = await getDb();
+    await db.deleteMenuItem(req.params.id);
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.post('/api/toppings', requireAdmin, async (req, res) => {
+  try {
+    const { name, price } = req.body;
+    if (!name || price === undefined) {
+      return res.status(400).json({ success: false, message: 'Nama dan harga topping wajib diisi.' });
+    }
+    const db = await getDb();
+    const topping = await db.createTopping({ name: name.trim(), price });
+    res.json({ success: true, topping });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.put('/api/toppings/:id', requireAdmin, async (req, res) => {
+  try {
+    const db = await getDb();
+    await db.updateTopping(req.params.id, req.body);
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.patch('/api/toppings/:id/toggle', requireAdmin, async (req, res) => {
+  try {
+    const db = await getDb();
+    const next = await db.toggleTopping(req.params.id);
+    if (next === null) return res.status(404).json({ success: false, message: 'Topping tidak ditemukan.' });
+    res.json({ success: true, is_available: next });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.delete('/api/toppings/:id', requireAdmin, async (req, res) => {
+  try {
+    const db = await getDb();
+    await db.deleteTopping(req.params.id);
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.get('/api/settings', requireAdmin, async (_req, res) => {
+  try {
+    const db = await getDb();
+    const settings = await db.getSettings();
+    res.json({ success: true, settings });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.put('/api/settings', requireAdmin, async (req, res) => {
+  try {
+    const db = await getDb();
+    const settings = await db.updateSettings(req.body || {});
+    res.json({ success: true, settings });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// ==========================================
+// ORDERS & TRANSACTIONS APIs
+// ==========================================
+
+async function generateNextOrderNo(db) {
+  const orderNos = await db.getAllOrderNumbers();
+  let maxNum = 142;
+  orderNos.forEach(no => {
+    const m = String(no).match(/KS-(\d+)/i);
+    if (m) {
+      const n = parseInt(m[1], 10);
+      if (n > maxNum) maxNum = n;
+    }
   });
+  return 'KS-' + String(maxNum + 1).padStart(4, '0');
+}
+
+// Guest or Logged-in Customer Checkout (NO LOGIN REQUIRED)
+app.post('/api/orders', async (req, res) => {
+  try {
+    const db = await getDb();
+    const settings = await db.getSettings();
+    if (settings.is_open === '0') {
+      return res.status(400).json({ success: false, message: 'Maaf, counter KEBAB SIMPANG sedang tutup sementara.' });
+    }
+
+    const { customer_name, customer_wa, notes, items } = req.body;
+    const tokenUser = parseToken(req);
+
+    const cleanDigits = String(customer_wa || '').replace(/\D/g, '');
+    if (cleanDigits.length < 9) {
+      return res.status(400).json({ success: false, message: 'Masukkan nomor WhatsApp aktif yang valid (minimal 9 digit).' });
+    }
+
+    if (!items || !Array.isArray(items) || items.length === 0) {
+      return res.status(400).json({ success: false, message: 'Keranjang belanja masih kosong.' });
+    }
+
+    let subtotal = 0;
+    const sanitizedItems = items.map(it => {
+      const qty = Math.max(1, parseInt(it.qty, 10) || 1);
+      const price = Math.max(0, parseInt(it.price, 10) || 0);
+      subtotal += price * qty;
+      return {
+        name: String(it.name || 'Menu'),
+        basePrice: parseInt(it.basePrice, 10) || price,
+        price,
+        qty,
+        variant: String(it.variant || 'Sedang'),
+        image: it.image || '/assets/images/kebab-large.jpg'
+      };
+    });
+
+    const unique_code = Math.floor(101 + Math.random() * 198); // 101 - 298
+    const total_amount = subtotal + unique_code;
+    const order_no = await generateNextOrderNo(db);
+
+    const created = await db.createOrder({
+      order_no,
+      customer_name: (customer_name || '').trim() || (tokenUser ? tokenUser.name : 'Pelanggan'),
+      customer_wa: String(customer_wa).trim(),
+      notes: (notes || '').trim(),
+      items: sanitizedItems,
+      subtotal,
+      unique_code,
+      total_amount,
+      user_id: tokenUser ? tokenUser.id : (req.body.user_id || null)
+    });
+
+    res.json({
+      success: true,
+      message: 'Pesanan berhasil dibuat. Silakan selesaikan pembayaran QRIS.',
+      order: created
+    });
+  } catch (err) {
+    console.error('Error creating order:', err);
+    res.status(500).json({ success: false, message: err.message });
+  }
 });
 
-server.listen(PORT, () => {
-  console.log(`====================================================`);
-  console.log(` KEBAB SIMPANG Web App running at:`);
-  console.log(` http://localhost:${PORT}`);
-  console.log(`====================================================`);
+// Upload Payment Proof (Multipart file OR Base64 Data URL)
+app.post('/api/orders/:orderNo/proof', (req, res, next) => {
+  upload.single('proof')(req, res, function (err) {
+    if (err) {
+      return res.status(400).json({ success: false, message: err.message });
+    }
+    next();
+  });
+}, async (req, res) => {
+  try {
+    const db = await getDb();
+    const { orderNo } = req.params;
+    const order = await db.getOrderByNo(orderNo);
+    if (!order) {
+      return res.status(404).json({ success: false, message: 'Pesanan tidak ditemukan.' });
+    }
+
+    let proofDataUrl = '';
+    if (req.file && req.file.buffer) {
+      proofDataUrl = `data:${req.file.mimetype};base64,${req.file.buffer.toString('base64')}`;
+    } else if (req.body && req.body.proof_data_url && String(req.body.proof_data_url).startsWith('data:image/')) {
+      proofDataUrl = req.body.proof_data_url;
+    }
+
+    if (!proofDataUrl) {
+      return res.status(400).json({ success: false, message: 'Silakan pilih foto bukti pembayaran terlebih dahulu sebelum mengirim.' });
+    }
+
+    const updated = await db.updateOrderProof(orderNo, proofDataUrl);
+    res.json({
+      success: true,
+      message: 'Bukti pembayaran berhasil dikirim! Admin sedang memeriksa pesananmu.',
+      order: updated
+    });
+  } catch (err) {
+    console.error('Error uploading proof:', err);
+    res.status(500).json({ success: false, message: err.message });
+  }
 });
 
+// Customer: Search / History Orders by WA or Logged-in User
+app.get('/api/customer/orders', async (req, res) => {
+  try {
+    const tokenUser = parseToken(req);
+    const wa = (req.query.wa || '').trim();
+    const userId = tokenUser ? tokenUser.id : (req.query.userId || null);
+
+    if (!wa && !userId) {
+      return res.status(400).json({ success: false, message: 'Masukkan nomor WhatsApp atau login untuk melihat riwayat pesanan.' });
+    }
+
+    const db = await getDb();
+    const orders = await db.listCustomerOrders({ wa, userId });
+    // Omit heavy base64 proof_image from list view to keep payload fast
+    const lightOrders = orders.map(({ proof_image, ...rest }) => ({ ...rest, has_proof: Boolean(proof_image) }));
+    res.json({ success: true, orders: lightOrders });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// Admin: Get Dashboard & Sales Report Stats
+app.get('/api/stats', requireAdmin, async (_req, res) => {
+  try {
+    const db = await getDb();
+    const orders = await db.listOrders();
+
+    const totalPesanan = orders.length;
+    const perluKonfirmasi = orders.filter(o => o.status === 'Perlu konfirmasi').length;
+    const diproses = orders.filter(o => o.status === 'Diproses').length;
+    const perluDiproses = perluKonfirmasi + diproses;
+    const siapDiambil = orders.filter(o => o.status === 'Siap diambil').length;
+    const selesai = orders.filter(o => o.status === 'Selesai').length;
+    const menungguBayar = orders.filter(o => o.status === 'Menunggu bayar').length;
+    const dibatalkan = orders.filter(o => o.status === 'Dibatalkan').length;
+
+    const paidOrders = orders.filter(o => ['Diproses', 'Siap diambil', 'Selesai'].includes(o.status));
+    const pendapatanHariIni = paidOrders.reduce((sum, o) => sum + (o.total_amount || 0), 0);
+    const rataRataTransaksi = paidOrders.length > 0 ? Math.round(pendapatanHariIni / paidOrders.length) : 0;
+
+    // Top menu items aggregation
+    const itemMap = {};
+    orders.filter(o => o.status !== 'Dibatalkan').forEach(o => {
+      (o.items || []).forEach(it => {
+        if (!itemMap[it.name]) {
+          itemMap[it.name] = { name: it.name, qty: 0, revenue: 0 };
+        }
+        itemMap[it.name].qty += Number(it.qty || 1);
+        itemMap[it.name].revenue += Number(it.price || 0) * Number(it.qty || 1);
+      });
+    });
+    const topItems = Object.values(itemMap).sort((a, b) => b.qty - a.qty);
+
+    res.json({
+      success: true,
+      stats: {
+        pesananHariIni: totalPesanan,
+        perluKonfirmasi,
+        diproses,
+        perluDiproses,
+        siapDiambil,
+        selesai,
+        menungguBayar,
+        dibatalkan,
+        pendapatanHariIni,
+        paidOrdersCount: paidOrders.length,
+        rataRataTransaksi,
+        topItems
+      }
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// Admin: List All Orders
+app.get('/api/orders', requireAdmin, async (req, res) => {
+  try {
+    const db = await getDb();
+    const orders = await db.listOrders({
+      status: req.query.status,
+      search: req.query.search
+    });
+    res.json({ success: true, orders });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// Public / Admin: Get Single Order by Order Number (for Payment & Tracking pages)
+app.get('/api/orders/:orderNo', async (req, res) => {
+  try {
+    const db = await getDb();
+    const order = await db.getOrderByNo(req.params.orderNo);
+    if (!order) {
+      return res.status(404).json({ success: false, message: 'Nomor pesanan tidak ditemukan.' });
+    }
+    res.json({ success: true, order });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// Admin: Update Order Status
+app.patch('/api/orders/:orderNo/status', requireAdmin, async (req, res) => {
+  try {
+    const { status } = req.body;
+    const validStatuses = ['Menunggu bayar', 'Perlu konfirmasi', 'Diproses', 'Siap diambil', 'Selesai', 'Dibatalkan'];
+    if (!validStatuses.includes(status)) {
+      return res.status(400).json({ success: false, message: 'Status pesanan tidak valid.' });
+    }
+    const db = await getDb();
+    const updated = await db.updateOrderStatus(req.params.orderNo, status);
+    if (!updated) {
+      return res.status(404).json({ success: false, message: 'Pesanan tidak ditemukan.' });
+    }
+    res.json({ success: true, status: updated.status, order: updated });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// ==========================================
+// STATIC ASSETS & CLEAN MULTI-PAGE ROUTES
+// ==========================================
+const publicDir = path.join(__dirname, 'public');
+app.use('/assets', express.static(path.join(publicDir, 'assets')));
+app.use('/assets', express.static(path.join(__dirname, 'assets')));
+
+const pageRoutes = {
+  '/': 'index.html',
+  '/menu': 'menu.html',
+  '/cara-pesan': 'cara-pesan.html',
+  '/kontak': 'cara-pesan.html',
+  '/lacak': 'lacak.html',
+  '/checkout': 'checkout.html',
+  '/pembayaran': 'pembayaran.html',
+  '/status': 'status.html',
+  '/login': 'login.html',
+  '/admin': 'admin/index.html',
+  '/admin/': 'admin/index.html',
+  '/admin/menu': 'admin/menu.html',
+  '/admin/laporan': 'admin/laporan.html',
+  '/admin/pengaturan': 'admin/pengaturan.html'
+};
+
+for (const [routePath, fileRel] of Object.entries(pageRoutes)) {
+  app.get(routePath, (_req, res) => {
+    res.sendFile(path.join(publicDir, fileRel));
+  });
+}
+
+app.use(express.static(publicDir, { extensions: ['html'], redirect: false }));
+
+// Start local server when run directly (`node server.js`)
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`====================================================`);
+    console.log(`  KEBAB SIMPANG Multi-Page Web App running at:`);
+    console.log(`  http://localhost:${PORT}`);
+    console.log(`====================================================`);
+  });
+}
+
+module.exports = app;

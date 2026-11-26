@@ -208,10 +208,13 @@
             const ctx = canvas.getContext('2d');
             ctx.drawImage(img, 0, 0);
             const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            // Auto-extract Merchant Name & NMID if uploaded QRIS is decoded
             if (window.jsQR) {
               const code = window.jsQR(imgData.data, imgData.width, imgData.height);
               if (code && code.data && code.data.startsWith('000201')) {
                 document.getElementById('set-qris-static').value = code.data;
+                const nmidMatch = code.data.match(/ID102\d{10}/);
+                if (nmidMatch) document.getElementById('set-qris-nmid').value = nmidMatch[0];
                 KS.showToast('Berhasil membaca kode QRIS Statis! Otomatis dikonversi ke QRIS Dinamis.');
                 await refreshDynamicPreview();
                 return;

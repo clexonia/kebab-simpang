@@ -620,11 +620,7 @@ app.get('/api/orders/:orderNo/qris', async (req, res) => {
 
     const qris = await generateDynamicQris({
       staticPayload: settings.qris_static_payload || '',
-      merchantName: settings.qris_merchant || settings.store_name || 'KEBAB SIMPANG',
-      merchantCity: 'INDONESIA',
-      nmid: settings.qris_nmid || 'ID1026000143001',
-      amount: order.total_amount,
-      orderNo: order.order_no
+      amount: order.total_amount
     });
 
     res.json({
@@ -634,8 +630,9 @@ app.get('/api/orders/:orderNo/qris', async (req, res) => {
       total_amount: order.total_amount,
       subtotal: order.subtotal,
       unique_code: order.unique_code,
-      merchant_name: settings.qris_merchant || settings.store_name || 'KEBAB SIMPANG',
-      nmid: settings.qris_nmid || 'ID1026000143001',
+      merchant_name: `${settings.store_name || 'KEBAB SIMPANG'} · ${qris.merchantName}`,
+      qris_acquirer_merchant: qris.merchantName,
+      nmid: qris.nmid || settings.qris_nmid || 'ID1026536282472',
       prep_time: settings.prep_time || '5-10 menit',
       is_live_merchant: qris.isLiveMerchant,
       qris_payload: qris.payload,

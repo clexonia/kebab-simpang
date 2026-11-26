@@ -72,6 +72,8 @@ function verifyPassword(password, stored) {
   return stored === password;
 }
 
+const { DEFAULT_STATIC_QRIS } = require('./qris');
+
 const DEFAULT_SETTINGS = {
   store_name: 'KEBAB SIMPANG',
   store_tagline: 'Pesan online · Ambil di counter',
@@ -82,11 +84,24 @@ const DEFAULT_SETTINGS = {
   is_open: '1',
   default_spice: 'Sedang',
   qris_image: '/assets/images/qris-code.jpg',
-  qris_merchant: 'KEBAB SIMPANG',
-  qris_nmid: 'ID1026000143001',
-  qris_static_payload: process.env.QRIS_STATIC_PAYLOAD || '',
+  qris_merchant: 'KEBAB SIMPANG (Drapay)',
+  qris_nmid: 'ID1026536282472',
+  qris_static_payload: process.env.QRIS_STATIC_PAYLOAD || DEFAULT_STATIC_QRIS,
   google_client_id: process.env.GOOGLE_CLIENT_ID || ''
 };
+
+function enrichSettingsDefaults(out) {
+  if (!out.qris_static_payload || !String(out.qris_static_payload).trim().startsWith('000201')) {
+    out.qris_static_payload = process.env.QRIS_STATIC_PAYLOAD || DEFAULT_STATIC_QRIS;
+  }
+  if (!out.qris_nmid || out.qris_nmid === 'ID1026000143001') {
+    out.qris_nmid = 'ID1026536282472';
+  }
+  if (process.env.GOOGLE_CLIENT_ID && !out.google_client_id) {
+    out.google_client_id = process.env.GOOGLE_CLIENT_ID;
+  }
+  return out;
+}
 
 const SEED_MENU = [
   { name: 'Kebab Mini', category: 'Kebab', price: 5000, description: 'Kebab ukuran mini, pas buat camilan.', image: '/assets/images/kebab-mini.jpg', is_available: 1 },
@@ -428,10 +443,7 @@ async function createPostgresAdapter(connStr) {
       const rows = await sql`SELECT key, value FROM ks_settings`;
       const out = { ...DEFAULT_SETTINGS };
       rows.forEach(r => { out[r.key] = r.value; });
-      if (process.env.GOOGLE_CLIENT_ID && !out.google_client_id) {
-        out.google_client_id = process.env.GOOGLE_CLIENT_ID;
-      }
-      return out;
+      return enrichSettingsDefaults(out);
     },
     async updateSettings(updates) {
       for (const [k, v] of Object.entries(updates)) {
@@ -786,10 +798,7 @@ async function createVercelBlobAdapter() {
     async getSettings() {
       const r = await readJson(SETTINGS_KEY);
       const out = { ...DEFAULT_SETTINGS, ...((r && r.data) || {}) };
-      if (process.env.GOOGLE_CLIENT_ID && !out.google_client_id) {
-        out.google_client_id = process.env.GOOGLE_CLIENT_ID;
-      }
-      return out;
+      return enrichSettingsDefaults(out);
     },
     async updateSettings(updates) {
       const current = await this.getSettings();
@@ -1080,10 +1089,7 @@ function createSqliteAdapter() {
       const rows = sqlite.prepare('SELECT key, value FROM settings').all();
       const out = { ...DEFAULT_SETTINGS };
       rows.forEach(r => { out[r.key] = r.value; });
-      if (process.env.GOOGLE_CLIENT_ID && !out.google_client_id) {
-        out.google_client_id = process.env.GOOGLE_CLIENT_ID;
-      }
-      return out;
+      return enrichSettingsDefaults(out);
     },
     async updateSettings(updates) {
       const stmt = sqlite.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value');
@@ -1273,10 +1279,7 @@ function createTmpJsonAdapter() {
     async getSettings() {
       const s = load();
       const out = { ...DEFAULT_SETTINGS, ...(s.settings || {}) };
-      if (process.env.GOOGLE_CLIENT_ID && !out.google_client_id) {
-        out.google_client_id = process.env.GOOGLE_CLIENT_ID;
-      }
-      return out;
+      return enrichSettingsDefaults(out);
     },
     async updateSettings(updates) {
       const s = load();

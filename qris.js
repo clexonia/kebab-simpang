@@ -1,6 +1,10 @@
 const QRCode = require('qrcode');
 
-// CRC-16/CCITT-FALSE (Polynomial 0x1021, Initial 0xFFFF) per EMVCo & QRIS Bank Indonesia standard
+// Real registered DANA Bisnis / PTEN Static QRIS decoded from public/assets/images/qris-code.jpg
+const DEFAULT_STATIC_QRIS =
+  '00020101021126570011ID.DANA.WWW011893600915303276750502090327675050303UMI51440014ID.CO.QRIS.WWW0215ID10265362824720303UMI5204549953033605802ID5906Drapay6010Kab. Bogor610516821630408F6';
+
+// CRC-16/CCITT-FALSE (Polynomial 0x1021, Initial 0xFFFF) per EMVCo & Bank Indonesia QRIS standard
 function crc16Ccitt(str) {
   let crc = 0xffff;
   const buf = Buffer.from(str, 'utf8');
@@ -41,136 +45,117 @@ function parseTlv(payload) {
   return items;
 }
 
-function sanitizeAscii(str, maxLen) {
-  return String(str || '')
-    .replace(/[^\x20-\x7E]/g, '')
-    .trim()
-    .slice(0, maxLen);
-}
-
 /**
- * Converts a Static QRIS EMVCo string into a Dynamic QRIS EMVCo string with embedded nominal & order reference,
- * or generates a spec-compliant Dynamic EMVCo QRIS payload when no merchant static string is configured yet.
+ * Extracts real Merchant Name (Tag 59), City (Tag 60), and NMID (Tag 51 -> subtag 02) from an EMVCo QRIS string.
  */
-function buildDynamicQrisPayload({
-  staticPayload = '',
-  merchantName = 'KEBAB SIMPANG',
-  merchantCity = 'JAKARTA',
-  nmid = 'ID1026000143001',
-  amount = 0,
-  orderNo = 'KS-0001'
-}) {
-  const intAmount = Math.max(1, Math.round(Number(amount) || 0));
-  const cleanOrderRef = sanitizeAscii(orderNo, 24) || 'KS0001';
-  const cleanMerchant = sanitizeAscii(merchantName, 25) || 'KEBAB SIMPANG';
-  const cleanCity = sanitizeAscii(merchantCity, 15) || 'JAKARTA';
+function inspectQrisMetadata(qrisPayload) {
+  const parsed = parseTlv(qrisPayload || DEFAULT_STATIC_QRIS);
+  let merchantName = '';
+  let merchantCity = '';
+  let nmid = '';
 
-  const trimmedStatic = String(staticPayload || '').trim();
-  const isValidEmvStatic = trimmedStatic.startsWith('000201') && trimmedStatic.length >= 32;
-
-  if (isValidEmvStatic) {
-    const parsed = parseTlv(trimmedStatic);
-    if (parsed.length >= 4) {
-      const filtered = parsed.filter(t => t.tag !== '63' && t.tag !== '54');
-      let hasTag01 = false;
-      let hasTag62 = false;
-
-      const rebuilt = [];
-      for (const item of filtered) {
-        if (item.tag === '01') {
-          rebuilt.push({ tag: '01', value: '12' }); // 12 = Dynamic QRIS
-          hasTag01 = true;
-        } else if (item.tag === '53') {
-          rebuilt.push(item);
-          rebuilt.push({ tag: '54', value: String(intAmount) });
-        } else if (item.tag === '62') {
-          hasTag62 = true;
-          const subTags = parseTlv(item.value).filter(st => st.tag !== '01' && st.tag !== '05');
-          subTags.push({ tag: '01', value: cleanOrderRef });
-          subTags.push({ tag: '05', value: cleanOrderRef });
-          const subStr = subTags.map(st => formatTlv(st.tag, st.value)).join('');
-          rebuilt.push({ tag: '62', value: subStr });
-        } else {
-          rebuilt.push(item);
-        }
-      }
-
-      if (!hasTag01) {
-        rebuilt.splice(1, 0, { tag: '01', value: '12' });
-      }
-      if (!rebuilt.some(x => x.tag === '54')) {
-        const idx58 = rebuilt.findIndex(x => x.tag === '58');
-        const insertAt = idx58 >= 0 ? idx58 : rebuilt.length;
-        rebuilt.splice(insertAt, 0, { tag: '54', value: String(intAmount) });
-      }
-      if (!hasTag62) {
-        const addData = formatTlv('01', cleanOrderRef) + formatTlv('05', cleanOrderRef);
-        rebuilt.push({ tag: '62', value: addData });
-      }
-
-      const bodyWithoutCrc = rebuilt.map(t => formatTlv(t.tag, t.value)).join('') + '6304';
-      const crc = crc16Ccitt(bodyWithoutCrc);
-      return {
-        payload: bodyWithoutCrc + crc,
-        isLiveMerchant: true
-      };
+  for (const item of parsed) {
+    if (item.tag === '59') merchantName = item.value;
+    if (item.tag === '60') merchantCity = item.value;
+    if (item.tag === '51') {
+      const sub51 = parseTlv(item.value);
+      const tag02 = sub51.find(s => s.tag === '02');
+      if (tag02) nmid = tag02.value;
+    }
+    if (!nmid && item.tag === '26') {
+      const sub26 = parseTlv(item.value);
+      const tag02 = sub26.find(s => s.tag === '02');
+      if (tag02 && tag02.value.startsWith('ID')) nmid = tag02.value;
     }
   }
 
-  // Spec-compliant Dynamic EMVCo QRIS structure (Tag 00..63 with valid CRC16)
-  const merchantAccount26 =
-    formatTlv('00', 'ID.CO.QRIS.WWW') +
-    formatTlv('01', sanitizeAscii(nmid, 18) || '936009143000014300') +
-    formatTlv('02', sanitizeAscii(nmid, 15) || 'ID1026000143001') +
-    formatTlv('03', 'UMI');
-
-  const additional62 =
-    formatTlv('01', cleanOrderRef) +
-    formatTlv('05', cleanOrderRef) +
-    formatTlv('07', 'COUNTER01');
-
-  const tags = [
-    formatTlv('00', '01'),              // Payload Format Indicator
-    formatTlv('01', '12'),              // Point of Initiation Method: 12 = Dynamic QR
-    formatTlv('26', merchantAccount26), // Merchant Account Information (QRIS)
-    formatTlv('52', '5814'),            // MCC: Fast Food Restaurants (5814)
-    formatTlv('53', '360'),             // Currency: 360 = IDR
-    formatTlv('54', String(intAmount)), // Dynamic Transaction Amount!
-    formatTlv('58', 'ID'),              // Country Code
-    formatTlv('59', cleanMerchant),     // Merchant Name
-    formatTlv('60', cleanCity),         // Merchant City
-    formatTlv('61', '10110'),           // Postal Code
-    formatTlv('62', additional62)       // Invoice / Order Number Reference
-  ];
-
-  const rawBody = tags.join('') + '6304';
-  const crc = crc16Ccitt(rawBody);
   return {
-    payload: rawBody + crc,
-    isLiveMerchant: false
+    merchantName: merchantName || 'Drapay',
+    merchantCity: merchantCity || 'Kab. Bogor',
+    nmid: nmid || 'ID1026536282472'
   };
 }
 
-async function generateDynamicQris(options) {
-  const { payload, isLiveMerchant } = buildDynamicQrisPayload(options);
-  const qrDataUrl = await QRCode.toDataURL(payload, {
+/**
+ * Converts a real Static QRIS EMVCo string into a 100% DANA/Bank/GPN-compatible Dynamic QRIS string:
+ * - Preserves ALL original merchant tags (26..51, 52, 53, 58, 59, 60, 61, and original 62 if any) untouched!
+ *   (Never mutates Tag 59 or injects un-registered Tag 62 subtags, which DANA rejects!)
+ * - Switches Tag 01 from '11' (Static) to '12' (Dynamic)
+ * - Inserts Tag 54 (exact integer IDR nominal) immediately before Tag 58 ('5802ID')
+ * - Recomputes 4-hex-char uppercase CRC16-CCITT at Tag 63 ('6304XXXX')
+ */
+function buildDynamicQrisPayload({
+  staticPayload = '',
+  amount = 0
+} = {}) {
+  const intAmount = Math.max(1, Math.round(Number(amount) || 0));
+  const candidate = String(staticPayload || '').trim();
+  const baseStatic = (candidate.startsWith('000201') && candidate.length >= 40)
+    ? candidate
+    : DEFAULT_STATIC_QRIS;
+
+  const parsed = parseTlv(baseStatic);
+  const filtered = parsed.filter(t => t.tag !== '63' && t.tag !== '54');
+
+  let hasTag01 = false;
+  const rebuilt = [];
+
+  for (const item of filtered) {
+    if (item.tag === '01') {
+      rebuilt.push({ tag: '01', value: '12' }); // 12 = Dynamic QRIS
+      hasTag01 = true;
+    } else if (item.tag === '58') {
+      // Insert Tag 54 (Transaction Amount) immediately before Tag 58 (5802ID) per Indonesian QRIS convention
+      rebuilt.push({ tag: '54', value: String(intAmount) });
+      rebuilt.push(item);
+    } else {
+      rebuilt.push(item);
+    }
+  }
+
+  if (!hasTag01) {
+    rebuilt.splice(1, 0, { tag: '01', value: '12' });
+  }
+  if (!rebuilt.some(t => t.tag === '54')) {
+    rebuilt.push({ tag: '54', value: String(intAmount) });
+  }
+
+  const bodyWithoutCrc = rebuilt.map(t => formatTlv(t.tag, t.value)).join('') + '6304';
+  const crc = crc16Ccitt(bodyWithoutCrc);
+  const finalPayload = bodyWithoutCrc + crc;
+  const meta = inspectQrisMetadata(finalPayload);
+
+  return {
+    payload: finalPayload,
+    isLiveMerchant: true,
+    merchantName: meta.merchantName,
+    merchantCity: meta.merchantCity,
+    nmid: meta.nmid
+  };
+}
+
+async function generateDynamicQris(options = {}) {
+  const built = buildDynamicQrisPayload(options);
+  const qrDataUrl = await QRCode.toDataURL(built.payload, {
     errorCorrectionLevel: 'M',
-    margin: 2,
-    width: 440,
+    margin: 3,
+    width: 480,
     color: {
-      dark: '#18181b',
+      dark: '#000000',
       light: '#ffffff'
     }
   });
   return {
-    payload,
-    qrDataUrl,
-    isLiveMerchant
+    ...built,
+    qrDataUrl
   };
 }
 
 module.exports = {
+  DEFAULT_STATIC_QRIS,
   crc16Ccitt,
+  parseTlv,
+  inspectQrisMetadata,
   buildDynamicQrisPayload,
   generateDynamicQris
 };

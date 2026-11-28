@@ -73,6 +73,8 @@ function verifyPassword(password, stored) {
 }
 
 const { DEFAULT_STATIC_QRIS } = require('./qris');
+const DEFAULT_GOOGLE_CLIENT_ID =
+  '235776414333-ogh6vi79e0eo9bd0gt9om65ffr9r5j1e.apps.googleusercontent.com';
 
 const DEFAULT_SETTINGS = {
   store_name: 'KEBAB SIMPANG',
@@ -87,7 +89,7 @@ const DEFAULT_SETTINGS = {
   qris_merchant: 'KEBAB SIMPANG (Drapay)',
   qris_nmid: 'ID1026536282472',
   qris_static_payload: process.env.QRIS_STATIC_PAYLOAD || DEFAULT_STATIC_QRIS,
-  google_client_id: process.env.GOOGLE_CLIENT_ID || ''
+  google_client_id: process.env.GOOGLE_CLIENT_ID || DEFAULT_GOOGLE_CLIENT_ID
 };
 
 function enrichSettingsDefaults(out) {
@@ -97,8 +99,8 @@ function enrichSettingsDefaults(out) {
   if (!out.qris_nmid || out.qris_nmid === 'ID1026000143001') {
     out.qris_nmid = 'ID1026536282472';
   }
-  if (process.env.GOOGLE_CLIENT_ID && !out.google_client_id) {
-    out.google_client_id = process.env.GOOGLE_CLIENT_ID;
+  if (!out.google_client_id || !String(out.google_client_id).includes('.apps.googleusercontent.com')) {
+    out.google_client_id = process.env.GOOGLE_CLIENT_ID || DEFAULT_GOOGLE_CLIENT_ID;
   }
   return out;
 }

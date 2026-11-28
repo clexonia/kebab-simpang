@@ -289,11 +289,11 @@
         }
       });
 
-      const cfg = await KS.getConfig(true);
-      const cidMatch = String(cfg.google_client_id || '').match(/[0-9]+-[a-zA-Z0-9_]+\.apps\.googleusercontent\.com/);
-      const clientId = cidMatch ? cidMatch[0] : '';
+      const DEFAULT_CLIENT_ID = '235776414333-ogh6vi79e0eo9bd0gt9om65ffr9r5j1e.apps.googleusercontent.com';
+      let activeClientId = DEFAULT_CLIENT_ID;
+      let tokenClient = null;
 
-      function waitForGoogleOAuth(timeoutMs = 5000) {
+      function waitForGoogleOAuth(timeoutMs = 7000) {
         return new Promise((resolve) => {
           if (window.google && window.google.accounts && window.google.accounts.oauth2) {
             return resolve(true);
@@ -307,15 +307,15 @@
               clearInterval(timer);
               resolve(false);
             }
-          }, 100);
+          }, 80);
         });
       }
 
-      let tokenClient = null;
-      if (clientId && await waitForGoogleOAuth()) {
+      function buildTokenClient(cid) {
+        if (!cid || !(window.google && window.google.accounts && window.google.accounts.oauth2)) return null;
         try {
-          tokenClient = window.google.accounts.oauth2.initTokenClient({
-            client_id: clientId,
+          return window.google.accounts.oauth2.initTokenClient({
+            client_id: cid,
             scope: 'openid email profile',
             callback: async (tokenResponse) => {
               googleBtn.disabled = false;
@@ -356,18 +356,41 @@
             }
           });
         } catch (_) {
-          tokenClient = null;
+          return null;
         }
       }
 
-      googleBtn.addEventListener('click', () => {
+      // Wire click immediately so fast clicks right after page load never miss!
+      googleBtn.addEventListener('click', async () => {
         errEl.classList.add('hidden');
+        if (!tokenClient) {
+          googleBtn.disabled = true;
+          googleLabel.textContent = 'Membuka Google...';
+          const ready = await waitForGoogleOAuth(6000);
+          googleBtn.disabled = false;
+          googleLabel.textContent = 'Lanjutkan dengan Google';
+          if (ready) {
+            tokenClient = buildTokenClient(activeClientId);
+          }
+        }
         if (tokenClient) {
           tokenClient.requestAccessToken({ prompt: 'select_account' });
         } else {
           simModal.classList.remove('hidden');
         }
       });
+
+      // Sync latest Client ID from server config in background
+      KS.getConfig(true).then(async (cfg) => {
+        const cidMatch = String((cfg && cfg.google_client_id) || '').match(/[0-9]+-[a-zA-Z0-9_]+\.apps\.googleusercontent\.com/);
+        if (cidMatch && cidMatch[0] !== activeClientId) {
+          activeClientId = cidMatch[0];
+          tokenClient = null;
+        }
+        if (await waitForGoogleOAuth(5000)) {
+          tokenClient = buildTokenClient(activeClientId);
+        }
+      }).catch(() => {});
     });
   </script>
 </body>

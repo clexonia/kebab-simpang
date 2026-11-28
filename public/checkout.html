@@ -13,44 +13,44 @@
 <body class="min-h-screen flex flex-col justify-between selection:bg-red-100 selection:text-red-900">
 
   <!-- Checkout Header (Matches PDF Page 3) -->
-  <nav class="w-full bg-white border-b border-gray-200/80">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-20 flex items-center justify-between">
-      <a href="/" class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-lg bg-[#c92a2a] text-white font-extrabold flex items-center justify-center text-sm shadow-sm">KS</div>
-        <span class="font-extrabold text-gray-900 text-lg tracking-tight">KEBAB SIMPANG</span>
+  <nav class="w-full bg-white border-b border-gray-200/80 sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-2">
+      <a href="/" class="flex items-center gap-2 sm:gap-3 min-w-0">
+        <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-[#c92a2a] text-white font-extrabold flex items-center justify-center text-xs sm:text-sm shadow-sm shrink-0">KS</div>
+        <span class="font-extrabold text-gray-900 text-sm sm:text-lg tracking-tight truncate">KEBAB SIMPANG</span>
       </a>
-      <a href="/menu" class="text-xs sm:text-sm font-semibold text-[#c92a2a] hover:underline flex items-center gap-1.5">
-        <span>← Kembali ke menu</span>
+      <a href="/menu" class="text-xs sm:text-sm font-semibold text-[#c92a2a] hover:underline flex items-center gap-1 shrink-0">
+        <span>← Menu</span>
       </a>
     </div>
   </nav>
 
-  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-8 w-full flex-1">
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-8 w-full flex-1">
     <!-- Closed Store Banner -->
-    <div id="co-closed-alert" class="hidden mb-6 bg-red-50 border border-red-200 text-red-700 rounded-2xl p-4 text-xs font-semibold flex items-center justify-between gap-3">
+    <div id="co-closed-alert" class="hidden mb-5 bg-red-50 border border-red-200 text-red-700 rounded-2xl p-4 text-xs font-semibold flex items-center justify-between gap-3">
       <span>Maaf, counter KEBAB SIMPANG saat ini sedang tutup sementara sehingga belum dapat menerima pesanan baru.</span>
       <a href="/cara-pesan#kontak" class="underline font-bold shrink-0">Cek Jam Buka</a>
     </div>
 
-    <!-- Title & Stepper (Matches PDF Page 3) -->
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
-      <h1 class="text-3xl font-extrabold text-gray-900 tracking-tight">Checkout</h1>
+    <!-- Title & Stepper (Mobile-Safe, Zero Overflow) -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4 mb-6 sm:mb-8">
+      <h1 class="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">Checkout</h1>
 
-      <div class="flex items-center gap-3 text-xs">
-        <div class="flex items-center gap-1.5 font-medium text-gray-700">
-          <span class="w-6 h-6 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs font-bold">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
+      <div class="flex items-center justify-between sm:justify-start gap-1.5 sm:gap-3 text-[11px] sm:text-xs bg-white sm:bg-transparent border sm:border-0 border-gray-200/80 rounded-2xl px-3.5 py-2.5 sm:p-0">
+        <div class="flex items-center gap-1.5 font-medium text-gray-700 shrink-0">
+          <span class="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[10px] sm:text-xs font-bold">
+            <svg class="w-3 h-3 sm:w-3.5 sm:h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
           </span>
           <span>Keranjang</span>
         </div>
-        <div class="w-8 h-[1px] bg-gray-300"></div>
-        <div class="flex items-center gap-1.5 font-bold text-gray-900">
-          <span class="w-6 h-6 rounded-full bg-[#c92a2a] text-white flex items-center justify-center text-xs font-bold">2</span>
-          <span>Data & Pembayaran</span>
+        <div class="flex-1 sm:flex-initial sm:w-8 h-[1px] bg-gray-300 min-w-[12px]"></div>
+        <div class="flex items-center gap-1.5 font-bold text-gray-900 shrink-0">
+          <span class="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-[#c92a2a] text-white flex items-center justify-center text-[10px] sm:text-xs font-bold">2</span>
+          <span><span class="hidden sm:inline">Data & </span>Pembayaran</span>
         </div>
-        <div class="w-8 h-[1px] bg-gray-300"></div>
-        <div class="flex items-center gap-1.5 text-gray-400">
-          <span class="w-6 h-6 rounded-full border border-gray-300 bg-white text-gray-400 flex items-center justify-center text-xs font-bold">3</span>
+        <div class="flex-1 sm:flex-initial sm:w-8 h-[1px] bg-gray-300 min-w-[12px]"></div>
+        <div class="flex items-center gap-1.5 text-gray-400 shrink-0">
+          <span class="w-5 h-5 sm:w-6 sm:h-6 rounded-full border border-gray-300 bg-white text-gray-400 flex items-center justify-center text-[10px] sm:text-xs font-bold">3</span>
           <span>Selesai</span>
         </div>
       </div>

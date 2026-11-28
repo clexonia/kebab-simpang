@@ -1,4 +1,4 @@
-// Shared Admin Auth Guard, Sidebar (Desktop + Mobile Drawer) & Helpers
+// Shared Admin Auth Guard, Sidebar (Desktop + Mobile Drawer with Close Button) & Helpers
 window.KSAdmin = (function () {
   function ensureAdminAuth() {
     const user = KS.getUser();
@@ -25,6 +25,7 @@ window.KSAdmin = (function () {
 
     const mount = document.getElementById('admin-sidebar-mount');
     if (!mount) return;
+    mount.className = 'shrink-0';
 
     const navItems = [
       {
@@ -56,27 +57,14 @@ window.KSAdmin = (function () {
     const buildNavHtml = () => navItems.map(item => {
       const active = item.key === activeKey;
       return `
-        <a href="${item.href}" class="w-full px-4 py-2.5 rounded-xl flex items-center gap-3 text-sm transition-all ${active ? 'bg-[#c92a2a] text-white font-semibold shadow-sm' : 'text-gray-400 hover:text-white hover:bg-white/5 font-medium'}">
+        <a href="${item.href}" class="w-full px-4 py-3 rounded-xl flex items-center gap-3 text-sm transition-all ${active ? 'bg-[#c92a2a] text-white font-semibold shadow-sm' : 'text-gray-400 hover:text-white hover:bg-white/5 font-medium'}">
           ${item.icon}
           <span>${item.label}</span>
         </a>
       `;
     }).join('');
 
-    const sidebarInner = `
-      <div class="space-y-6">
-        <a href="/admin" class="flex items-center gap-3">
-          <div class="w-9 h-9 rounded-lg bg-[#c92a2a] text-white font-extrabold flex items-center justify-center text-sm">KS</div>
-          <div>
-            <div class="font-extrabold text-sm tracking-tight text-white">KEBAB SIMPANG</div>
-            <div class="text-[11px] text-gray-400">Admin Panel</div>
-          </div>
-        </a>
-        <div class="space-y-1.5 pt-2">
-          ${buildNavHtml()}
-        </div>
-      </div>
-
+    const footerProfileHtml = `
       <div class="bg-white/5 rounded-2xl p-3.5 flex items-center justify-between gap-2">
         <div class="flex items-center gap-3 min-w-0">
           <div class="w-8 h-8 rounded-full bg-amber-500 text-white font-extrabold flex items-center justify-center text-xs shrink-0">
@@ -95,36 +83,68 @@ window.KSAdmin = (function () {
 
     mount.innerHTML = `
       <!-- Mobile Admin Topbar -->
-      <div class="md:hidden bg-[#1c1917] text-white px-4 py-3 flex items-center justify-between sticky top-0 z-40 no-print">
+      <div class="md:hidden bg-[#1c1917] text-white px-4 h-16 flex items-center justify-between sticky top-0 z-40 no-print shadow-md">
         <a href="/admin" class="flex items-center gap-2.5">
           <div class="w-8 h-8 rounded-lg bg-[#c92a2a] text-white font-extrabold flex items-center justify-center text-xs">KS</div>
           <div>
-            <div class="font-extrabold text-xs tracking-tight">KEBAB SIMPANG</div>
-            <div class="text-[10px] text-gray-400">Admin Panel</div>
+            <div class="font-extrabold text-xs tracking-tight leading-none">KEBAB SIMPANG</div>
+            <div class="text-[10px] text-gray-400 mt-0.5">Admin Panel</div>
           </div>
         </a>
-        <button type="button" id="admin-mobile-open" class="p-2 rounded-lg bg-white/10 text-white">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
-        </button>
+        <div class="flex items-center gap-2">
+          <a href="/" class="text-[11px] font-semibold text-gray-300 bg-white/10 px-3 py-1.5 rounded-lg">Ke Toko</a>
+          <button type="button" id="admin-mobile-open" aria-label="Menu Admin" class="p-2 rounded-lg bg-white/10 text-white">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+          </button>
+        </div>
       </div>
 
       <!-- Mobile Drawer -->
-      <div id="admin-mobile-drawer" class="fixed inset-0 bg-black/60 z-50 hidden md:hidden no-print">
-        <aside class="w-64 bg-[#1c1917] text-white h-full p-5 flex flex-col justify-between">
-          ${sidebarInner}
+      <div id="admin-mobile-drawer" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 hidden md:hidden no-print">
+        <aside class="w-72 max-w-[82vw] bg-[#1c1917] text-white h-full p-5 flex flex-col justify-between shadow-2xl">
+          <div class="space-y-6">
+            <div class="flex items-center justify-between">
+              <a href="/admin" class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-lg bg-[#c92a2a] text-white font-extrabold flex items-center justify-center text-sm">KS</div>
+                <div>
+                  <div class="font-extrabold text-sm tracking-tight text-white">KEBAB SIMPANG</div>
+                  <div class="text-[11px] text-gray-400">Admin Panel</div>
+                </div>
+              </a>
+              <button type="button" id="admin-mobile-close" class="w-8 h-8 rounded-lg bg-white/10 text-gray-300 flex items-center justify-center font-bold">✕</button>
+            </div>
+            <div class="space-y-1.5 pt-1">
+              ${buildNavHtml()}
+            </div>
+          </div>
+          ${footerProfileHtml}
         </aside>
       </div>
 
       <!-- Desktop Sidebar -->
       <aside class="w-64 bg-[#1c1917] text-white flex-col justify-between shrink-0 p-5 hidden md:flex min-h-screen sticky top-0 h-screen no-print">
-        ${sidebarInner}
+        <div class="space-y-6">
+          <a href="/admin" class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-lg bg-[#c92a2a] text-white font-extrabold flex items-center justify-center text-sm">KS</div>
+            <div>
+              <div class="font-extrabold text-sm tracking-tight text-white">KEBAB SIMPANG</div>
+              <div class="text-[11px] text-gray-400">Admin Panel</div>
+            </div>
+          </a>
+          <div class="space-y-1.5 pt-2">
+            ${buildNavHtml()}
+          </div>
+        </div>
+        ${footerProfileHtml}
       </aside>
     `;
 
     const openBtn = document.getElementById('admin-mobile-open');
+    const closeBtn = document.getElementById('admin-mobile-close');
     const drawer = document.getElementById('admin-mobile-drawer');
     if (openBtn && drawer) {
       openBtn.addEventListener('click', () => drawer.classList.remove('hidden'));
+      if (closeBtn) closeBtn.addEventListener('click', () => drawer.classList.add('hidden'));
       drawer.addEventListener('click', (e) => {
         if (e.target === drawer) drawer.classList.add('hidden');
       });

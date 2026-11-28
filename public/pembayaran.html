@@ -13,21 +13,21 @@
 <body class="min-h-screen flex flex-col justify-between selection:bg-red-100 selection:text-red-900">
 
   <!-- Header -->
-  <nav class="w-full bg-white border-b border-gray-200/80">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-20 flex items-center justify-between gap-3">
-      <a href="/" class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-lg bg-[#c92a2a] text-white font-extrabold flex items-center justify-center text-sm shadow-sm">KS</div>
-        <span class="font-extrabold text-gray-900 text-lg tracking-tight">KEBAB SIMPANG</span>
+  <nav class="w-full bg-white border-b border-gray-200/80 sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-2">
+      <a href="/" class="flex items-center gap-2 sm:gap-3 min-w-0">
+        <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-[#c92a2a] text-white font-extrabold flex items-center justify-center text-xs sm:text-sm shadow-sm shrink-0">KS</div>
+        <span class="font-extrabold text-gray-900 text-sm sm:text-lg tracking-tight truncate">KEBAB SIMPANG</span>
       </a>
 
       <!-- Shown while loading or if order not found -->
-      <a id="pay-fallback-nav" href="/menu" class="text-xs sm:text-sm font-semibold text-[#c92a2a] hover:underline">
-        ← Kembali ke menu
+      <a id="pay-fallback-nav" href="/menu" class="text-xs sm:text-sm font-semibold text-[#c92a2a] hover:underline shrink-0">
+        ← Menu
       </a>
 
       <!-- Shown ONLY once valid unpaid order is loaded -->
-      <div id="pay-header-actions" class="hidden items-center gap-3">
-        <div id="pay-order-badge" class="text-xs sm:text-sm font-bold text-[#c92a2a] bg-red-50 border border-red-200 px-3.5 py-1.5 rounded-full"></div>
+      <div id="pay-header-actions" class="hidden items-center gap-2 sm:gap-3 shrink-0">
+        <div id="pay-order-badge" class="text-[11px] sm:text-sm font-bold text-[#c92a2a] bg-red-50 border border-red-200 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full whitespace-nowrap"></div>
         <button type="button" id="nav-cancel-btn" class="hidden sm:inline-flex items-center gap-1 text-xs font-semibold text-gray-500 hover:text-red-600 px-3 py-1.5 rounded-full hover:bg-red-50 transition-colors">
           <span>✕ Batalkan</span>
         </button>
@@ -35,29 +35,29 @@
     </div>
   </nav>
 
-  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-8 w-full flex-1">
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-8 w-full flex-1">
     <!-- Title & Stepper -->
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4 mb-6 sm:mb-8">
       <div>
-        <h1 class="text-3xl font-extrabold text-gray-900 tracking-tight">Pembayaran QRIS Dinamis</h1>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">Pembayaran QRIS Dinamis</h1>
         <p class="text-xs text-gray-500 mt-1">Kode QR di bawah dibuat khusus untuk nomor pesanan dan nominal tagihanmu.</p>
       </div>
 
-      <div class="flex items-center gap-3 text-xs">
-        <div class="flex items-center gap-1.5 font-medium text-gray-700">
-          <span class="w-6 h-6 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs font-bold">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
+      <div class="flex items-center justify-between sm:justify-start gap-1.5 sm:gap-3 text-[11px] sm:text-xs bg-white sm:bg-transparent border sm:border-0 border-gray-200/80 rounded-2xl px-3.5 py-2.5 sm:p-0">
+        <div class="flex items-center gap-1.5 font-medium text-gray-700 shrink-0">
+          <span class="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[10px] sm:text-xs font-bold">
+            <svg class="w-3 h-3 sm:w-3.5 sm:h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
           </span>
           <span>Keranjang</span>
         </div>
-        <div class="w-8 h-[1px] bg-gray-300"></div>
-        <div class="flex items-center gap-1.5 font-bold text-gray-900">
-          <span class="w-6 h-6 rounded-full bg-[#c92a2a] text-white flex items-center justify-center text-xs font-bold">2</span>
-          <span>Data & Pembayaran</span>
+        <div class="flex-1 sm:flex-initial sm:w-8 h-[1px] bg-gray-300 min-w-[12px]"></div>
+        <div class="flex items-center gap-1.5 font-bold text-gray-900 shrink-0">
+          <span class="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-[#c92a2a] text-white flex items-center justify-center text-[10px] sm:text-xs font-bold">2</span>
+          <span><span class="hidden sm:inline">Data & </span>Pembayaran</span>
         </div>
-        <div class="w-8 h-[1px] bg-gray-300"></div>
-        <div class="flex items-center gap-1.5 text-gray-400">
-          <span class="w-6 h-6 rounded-full border border-gray-300 bg-white text-gray-400 flex items-center justify-center text-xs font-bold">3</span>
+        <div class="flex-1 sm:flex-initial sm:w-8 h-[1px] bg-gray-300 min-w-[12px]"></div>
+        <div class="flex items-center gap-1.5 text-gray-400 shrink-0">
+          <span class="w-5 h-5 sm:w-6 sm:h-6 rounded-full border border-gray-300 bg-white text-gray-400 flex items-center justify-center text-[10px] sm:text-xs font-bold">3</span>
           <span>Selesai</span>
         </div>
       </div>
@@ -82,53 +82,53 @@
     </div>
 
     <!-- 2 Column Payment Layout -->
-    <div id="pay-content" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+    <div id="pay-content" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
       <!-- Left Card: Dynamic QRIS & Exact Total -->
-      <div class="lg:col-span-7 bg-white rounded-3xl border border-gray-200/90 p-6 sm:p-9 shadow-sm flex flex-col items-center text-center">
-        <div id="pay-timer-pill" class="bg-[#fef3c7] text-[#854d0e] border border-[#fde68a] rounded-full px-4 py-1.5 text-xs font-semibold inline-flex items-center gap-2 mb-5">
-          <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+      <div class="lg:col-span-7 bg-white rounded-3xl border border-gray-200/90 p-5 sm:p-9 shadow-sm flex flex-col items-center text-center">
+        <div id="pay-timer-pill" class="bg-[#fef3c7] text-[#854d0e] border border-[#fde68a] rounded-2xl sm:rounded-full px-4 py-1.5 text-xs font-semibold inline-flex items-center justify-center gap-2 mb-5">
+          <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse shrink-0"></span>
           <span id="pay-timer-label">Selesaikan pembayaran dalam <strong id="pay-countdown" class="font-mono">29:59</strong></span>
         </div>
 
         <!-- Official-Style Dynamic QRIS Frame -->
-        <div class="w-full max-w-[330px] bg-white border-2 border-gray-200 rounded-3xl p-5 shadow-sm relative overflow-hidden">
+        <div class="w-full max-w-[330px] bg-white border-2 border-gray-200 rounded-3xl p-4 sm:p-5 shadow-sm relative overflow-hidden">
           <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-[#c92a2a] via-red-500 to-amber-500"></div>
 
-          <div class="flex items-center justify-between pb-3 mb-3 border-b border-gray-100">
+          <div class="flex items-center justify-between pb-3 mb-3 border-b border-gray-100 gap-2">
             <div class="flex items-center gap-1.5">
               <span class="font-black tracking-tighter text-base text-gray-900">QRIS</span>
               <span class="text-[9px] font-bold text-gray-400 leading-none text-left">Standar<br>Nasional</span>
             </div>
-            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200">
-              DINAMIS · AUTO NOMINAL
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
+              DINAMIS · AUTO
             </span>
           </div>
 
           <div class="space-y-0.5 mb-3">
-            <div id="pay-merchant-name" class="font-extrabold text-sm text-gray-900 uppercase tracking-wide">KEBAB SIMPANG</div>
-            <div class="text-[11px] text-gray-400 font-mono" id="pay-nmid-label">NMID: ID1026000143001</div>
+            <div id="pay-merchant-name" class="font-extrabold text-xs sm:text-sm text-gray-900 uppercase tracking-wide truncate">KEBAB SIMPANG</div>
+            <div class="text-[10px] sm:text-[11px] text-gray-400 font-mono truncate" id="pay-nmid-label">NMID: ID1026536282472</div>
             <div class="text-[11px] font-bold text-[#c92a2a]" id="pay-ref-label">Ref Invoice: #KS-0000</div>
           </div>
 
           <!-- Dynamic QR Image -->
-          <div class="bg-white p-2 rounded-2xl border border-gray-100 inline-block relative">
-            <img id="pay-qris-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="QRIS Dinamis KEBAB SIMPANG" class="w-56 h-56 sm:w-60 sm:h-60 object-contain mx-auto">
+          <div class="bg-white p-1.5 sm:p-2 rounded-2xl border border-gray-100 inline-block relative">
+            <img id="pay-qris-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="QRIS Dinamis KEBAB SIMPANG" class="w-52 h-52 sm:w-60 sm:h-60 object-contain mx-auto">
           </div>
 
-          <div class="mt-3 pt-2.5 border-t border-gray-100 flex items-center justify-between text-[11px] text-gray-500">
+          <div class="mt-3 pt-2.5 border-t border-gray-100 flex items-center justify-between text-[10px] sm:text-[11px] text-gray-500">
             <span>Dicetak dinamis oleh sistem</span>
             <span class="font-mono font-bold text-gray-700" id="pay-crc-tag">CRC OK</span>
           </div>
         </div>
 
         <!-- Download QR & Copy Nominal Actions -->
-        <div class="flex flex-wrap items-center justify-center gap-2.5 mt-4">
-          <button type="button" id="btn-download-qris" class="bg-gray-100 hover:bg-gray-200 text-gray-800 px-4 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-1.5">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
-            <span>Simpan Gambar QRIS</span>
+        <div class="grid grid-cols-2 sm:flex items-center justify-center gap-2 sm:gap-2.5 w-full max-w-[330px] mt-4">
+          <button type="button" id="btn-download-qris" class="bg-gray-100 hover:bg-gray-200 text-gray-800 px-3 sm:px-4 py-2.5 rounded-full text-[11px] sm:text-xs font-bold transition-all flex items-center justify-center gap-1.5">
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+            <span>Simpan QRIS</span>
           </button>
-          <button type="button" id="btn-copy-amount" class="bg-gray-100 hover:bg-gray-200 text-gray-800 px-4 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-1.5">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+          <button type="button" id="btn-copy-amount" class="bg-gray-100 hover:bg-gray-200 text-gray-800 px-3 sm:px-4 py-2.5 rounded-full text-[11px] sm:text-xs font-bold transition-all flex items-center justify-center gap-1.5">
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
             <span>Salin Nominal</span>
           </button>
         </div>
@@ -218,8 +218,8 @@
   </main>
 
   <!-- Modal Konfirmasi Pembatalan Pesanan -->
-  <div id="cancel-order-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
-    <div class="bg-white rounded-3xl w-full max-w-sm p-6 shadow-2xl space-y-4 modal-card-anim">
+  <div id="cancel-order-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center sm:p-4 hidden">
+    <div class="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-sm p-6 shadow-2xl space-y-4 modal-card-anim">
       <div class="w-12 h-12 rounded-2xl bg-red-50 text-[#c92a2a] flex items-center justify-center mx-auto">
         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
       </div>

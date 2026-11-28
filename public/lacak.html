@@ -14,9 +14,9 @@
 
   <div id="ks-navbar"></div>
 
-  <main class="max-w-4xl mx-auto px-4 sm:px-6 py-10 w-full flex-1 space-y-8">
+  <main class="max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-10 w-full flex-1 space-y-6 sm:space-y-8">
     <!-- Search Card -->
-    <div class="bg-white rounded-3xl border border-gray-200/90 p-6 sm:p-8 shadow-sm space-y-5">
+    <div class="bg-white rounded-2xl sm:rounded-3xl border border-gray-200/90 p-5 sm:p-8 shadow-sm space-y-4 sm:space-y-5">
       <div>
         <h1 class="text-2xl sm:text-3xl font-extrabold text-[#1c1917] tracking-tight">Lacak Status Pesanan</h1>
         <p class="text-xs sm:text-sm text-gray-500 mt-1">Masukkan nomor pesanan (contoh: <strong>KS-0142</strong>) atau nomor WhatsApp yang kamu gunakan saat checkout.</p>
@@ -100,8 +100,8 @@
                     <p class="text-xs font-semibold text-gray-800">${KS.escapeHtml(summary)}</p>
                     <p class="text-[11px] text-gray-400">${KS.escapeHtml(o.customer_name || 'Pelanggan')} · WA: ${KS.escapeHtml(o.customer_wa)} · Total: <strong class="text-gray-700">${KS.formatRupiah(o.total_amount)}</strong></p>
                   </div>
-                  <div class="flex items-center gap-2 shrink-0">
-                    <a href="${targetHref}" class="${o.status === 'Menunggu bayar' ? 'bg-[#c92a2a] text-white hover:bg-[#b02222]' : 'bg-gray-900 text-white hover:bg-black'} px-4 py-2.5 rounded-xl text-xs font-bold transition-all">
+                  <div class="flex items-center gap-2 shrink-0 w-full sm:w-auto">
+                    <a href="${targetHref}" class="w-full sm:w-auto text-center ${o.status === 'Menunggu bayar' ? 'bg-[#c92a2a] text-white hover:bg-[#b02222]' : 'bg-gray-900 text-white hover:bg-black'} px-4 py-2.5 rounded-xl text-xs font-bold transition-all">
                       ${btnLabel} →
                     </a>
                   </div>

@@ -15,6 +15,12 @@ app.use(cors());
 app.use(express.json({ limit: '5mb' }));
 app.use(express.urlencoded({ extended: true, limit: '5mb' }));
 
+// Allow Google OAuth 2.0 popup windows to postMessage back cleanly on mobile & desktop browsers
+app.use((_req, res, next) => {
+  res.set('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+  next();
+});
+
 // Prevent any browser/CDN caching of live API responses
 app.use('/api', (_req, res, next) => {
   res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
@@ -169,18 +175,39 @@ app.post('/api/auth/register', async (req, res) => {
   }
 });
 
+function extractGoogleClientId(raw) {
+  const m = String(raw || '').match(/[0-9]+-[a-zA-Z0-9_]+\.apps\.googleusercontent\.com/);
+  return m ? m[0] : '';
+}
+
 app.post('/api/auth/google', async (req, res) => {
   try {
     const db = await getDb();
     const settings = await db.getSettings();
-    const configuredClientId = (settings.google_client_id || '').trim();
+    const configuredClientId = extractGoogleClientId(settings.google_client_id);
 
-    const { email, name, credential } = req.body || {};
+    const { email, name, credential, access_token } = req.body || {};
     let userEmail = email ? String(email).trim().toLowerCase() : '';
     let userName = name ? String(name).trim() : '';
+    let isVerifiedGoogleToken = false;
 
-    if (credential) {
-      // Verify Google ID Token with Google's official tokeninfo endpoint (fallback to JWT claims check if network offline)
+    if (access_token) {
+      // Verify Google OAuth 2.0 Access Token (from google.accounts.oauth2.initTokenClient — works on Mobile, Brave & Safari!)
+      const userInfoRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+        headers: { Authorization: `Bearer ${access_token}` }
+      });
+      if (!userInfoRes.ok) {
+        return res.status(401).json({ success: false, message: 'Sesi token Google tidak valid atau kedaluwarsa. Silakan coba lagi.' });
+      }
+      const profile = await userInfoRes.json();
+      if (!profile || !profile.email) {
+        return res.status(400).json({ success: false, message: 'Gagal mengambil alamat email dari akun Google.' });
+      }
+      userEmail = String(profile.email).trim().toLowerCase();
+      userName = profile.name || profile.given_name || userName || 'Pengguna Google';
+      isVerifiedGoogleToken = true;
+    } else if (credential) {
+      // Verify Google ID Token (from google.accounts.id)
       let verifiedPayload = null;
       try {
         const verifyRes = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`);
@@ -205,10 +232,7 @@ app.post('/api/auth/google', async (req, res) => {
 
       userEmail = String(verifiedPayload.email || '').trim().toLowerCase();
       userName = verifiedPayload.name || verifiedPayload.given_name || userName || 'Pengguna Google';
-    } else {
-      if (configuredClientId && configuredClientId.endsWith('.apps.googleusercontent.com')) {
-        return res.status(400).json({ success: false, message: 'Silakan klik tombol resmi Google Sign-In.' });
-      }
+      isVerifiedGoogleToken = true;
     }
 
     if (!userEmail || !userEmail.includes('@')) {
@@ -217,8 +241,8 @@ app.post('/api/auth/google', async (req, res) => {
 
     let user = await db.findUserByEmail(userEmail);
 
-    // Block passwordless takeover of admin account when using unverified demo login
-    if (!credential && (userEmail === 'admin@email.com' || (user && user.role === 'admin'))) {
+    // Block passwordless takeover of admin account when using unverified quick login
+    if (!isVerifiedGoogleToken && (userEmail === 'admin@email.com' || (user && user.role === 'admin'))) {
       return res.status(403).json({
         success: false,
         message: 'Akun Admin wajib masuk menggunakan form Email & Kata Sandi resmi.'
@@ -376,7 +400,12 @@ app.get('/api/settings', requireAdmin, async (_req, res) => {
 app.put('/api/settings', requireAdmin, async (req, res) => {
   try {
     const db = await getDb();
-    const settings = await db.updateSettings(req.body || {});
+    const updates = { ...(req.body || {}) };
+    if (typeof updates.google_client_id === 'string' && updates.google_client_id.trim()) {
+      const cleanCid = extractGoogleClientId(updates.google_client_id);
+      updates.google_client_id = cleanCid || updates.google_client_id.trim();
+    }
+    const settings = await db.updateSettings(updates);
     res.json({ success: true, settings });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });

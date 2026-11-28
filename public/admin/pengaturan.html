@@ -117,13 +117,18 @@
         </div>
 
         <!-- Card 3: Google OAuth Client ID -->
-        <div class="bg-white rounded-3xl border border-gray-200/90 p-6 shadow-sm space-y-3">
-          <h2 class="font-bold text-gray-900 text-base">Integrasi Login Google (Google Cloud Console)</h2>
+        <div class="bg-white rounded-2xl sm:rounded-3xl border border-gray-200/90 p-5 sm:p-6 shadow-sm space-y-3">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <h2 class="font-bold text-gray-900 text-base">Integrasi Login Google (Google Cloud Console)</h2>
+            <span id="google-status-badge" class="px-3 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+              Belum Diisi (Mode Cepat Aktif)
+            </span>
+          </div>
           <p class="text-gray-500 leading-relaxed">
-            Tempelkan <strong>OAuth 2.0 Web Client ID</strong> dari Google Cloud Console di bawah ini agar tombol <em>Lanjutkan dengan Google</em> menggunakan popup resmi Google OAuth. Pastikan domain website ini (<code id="current-origin-code" class="font-bold text-gray-800"></code>) sudah ditambahkan ke <em>Authorized JavaScript origins</em>.
+            Tempelkan <strong>OAuth 2.0 Web Client ID</strong> dari Google Cloud Console di bawah ini agar tombol <em>Lanjutkan dengan Google</em> membuka popup pemilihan akun Google resmi di HP maupun laptop. Pastikan URL website ini (<code id="current-origin-code" class="font-bold text-gray-800 break-all"></code>) sudah ditambahkan ke <em>Authorized JavaScript origins</em>.
           </p>
           <div>
-            <label class="block font-bold text-gray-700 mb-1.5">Google Client ID</label>
+            <label class="block font-bold text-gray-700 mb-1.5">Google Client ID (atau tempel isi JSON dari Google Console)</label>
             <input type="text" id="set-google-cid" placeholder="1234567890-xxxx.apps.googleusercontent.com" class="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 font-mono text-xs focus:outline-none focus:border-[#c92a2a]">
           </div>
         </div>
@@ -188,7 +193,29 @@
         document.getElementById('set-qris-nmid').value = s.qris_nmid || 'ID1026000143001';
         document.getElementById('set-qris-static').value = s.qris_static_payload || '';
         document.getElementById('set-google-cid').value = s.google_client_id || '';
+        updateGoogleBadge(s.google_client_id || '');
       }
+
+      function updateGoogleBadge(val) {
+        const badge = document.getElementById('google-status-badge');
+        if (!badge) return;
+        const m = String(val || '').match(/[0-9]+-[a-zA-Z0-9_]+\.apps\.googleusercontent\.com/);
+        if (m) {
+          badge.textContent = '✓ OAuth Google Resmi Aktif';
+          badge.className = 'px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
+        } else {
+          badge.textContent = 'Belum Diisi (Mode Cepat Aktif)';
+          badge.className = 'px-3 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200';
+        }
+      }
+
+      document.getElementById('set-google-cid').addEventListener('input', (e) => {
+        const m = e.target.value.match(/[0-9]+-[a-zA-Z0-9_]+\.apps\.googleusercontent\.com/);
+        if (m && e.target.value.trim() !== m[0]) {
+          e.target.value = m[0];
+        }
+        updateGoogleBadge(e.target.value);
+      });
 
       await refreshDynamicPreview();
 

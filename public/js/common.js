@@ -1,4 +1,4 @@
-// Shared Frontend Utilities, Persistent Cart, Navbar/Footer & Customization Modal for KEBAB SIMPANG
+// Shared Frontend Utilities, Persistent Cart, Mobile-First Navbar/Footer & Customization Modal for KEBAB SIMPANG
 window.KS = (function () {
   const CART_KEY = 'ks_cart_v2';
   const USER_KEY = 'ks_user';
@@ -87,14 +87,14 @@ window.KS = (function () {
     cachedMenuData = null;
   }
 
-  // --- Toast Notification ---
+  // --- Toast Notification (Mobile-safe positioning above floating cart bar) ---
   let toastTimer = null;
   function showToast(text, isError = false) {
     let el = document.getElementById('ks-toast');
     if (!el) {
       el = document.createElement('div');
       el.id = 'ks-toast';
-      el.className = 'fixed bottom-6 right-6 z-[70] bg-[#1c1917] text-white px-4 py-3 rounded-2xl shadow-2xl border border-white/10 flex items-center gap-3 text-xs max-w-sm pointer-events-none';
+      el.className = 'fixed bottom-20 sm:bottom-6 left-4 right-4 sm:left-auto sm:right-6 z-[70] bg-[#1c1917] text-white px-4 py-3 rounded-2xl shadow-2xl border border-white/10 flex items-center gap-3 text-xs sm:max-w-sm pointer-events-none';
       el.innerHTML = `<div id="ks-toast-icon" class="w-5 h-5 rounded-full flex items-center justify-center font-bold text-xs shrink-0">✓</div><div id="ks-toast-text" class="font-medium leading-snug"></div>`;
       document.body.appendChild(el);
     }
@@ -200,7 +200,7 @@ window.KS = (function () {
     try { return JSON.parse(localStorage.getItem(RECENT_ORDERS_KEY) || '[]'); } catch (_) { return []; }
   }
 
-  // --- Shared Customer Navbar & Footer ---
+  // --- Shared Customer Navbar (Responsive 320px+ Mobile & Desktop) ---
   function renderNavbar(activeKey = 'beranda') {
     const mount = document.getElementById('ks-navbar');
     if (!mount) return;
@@ -217,22 +217,25 @@ window.KS = (function () {
 
     const linksHtml = navLinks.map(l => {
       const isActive = l.key === activeKey;
-      return `<a href="${l.href}" class="text-sm ${isActive ? 'font-bold text-[#c92a2a]' : 'font-medium text-gray-600 hover:text-[#c92a2a]'} transition-colors">${l.label}</a>`;
+      return `<a href="${l.href}" class="text-sm ${isActive ? 'font-bold text-[#c92a2a]' : 'font-medium text-gray-600 hover:text-[#c92a2a]'} transition-colors whitespace-nowrap">${l.label}</a>`;
     }).join('');
 
     const mobileLinksHtml = navLinks.map(l => {
       const isActive = l.key === activeKey;
-      return `<a href="${l.href}" class="block px-4 py-2.5 rounded-xl text-sm ${isActive ? 'bg-red-50 text-[#c92a2a] font-bold' : 'text-gray-700 hover:bg-gray-100 font-medium'}">${l.label}</a>`;
+      return `<a href="${l.href}" class="block px-4 py-3 rounded-xl text-sm ${isActive ? 'bg-red-50 text-[#c92a2a] font-bold' : 'text-gray-700 hover:bg-gray-100 font-medium'}">${l.label}</a>`;
     }).join('');
 
-    let authHtml = '';
+    // Desktop Auth Dropdown (hidden on narrow mobile, placed inside mobile drawer below)
+    let desktopAuthHtml = '';
+    let mobileAccountHtml = '';
+
     if (user) {
       const isAdmin = user.role === 'admin';
-      authHtml = `
-        <div class="relative" id="ks-user-dropdown-wrap">
+      desktopAuthHtml = `
+        <div class="relative hidden sm:block" id="ks-user-dropdown-wrap">
           <button type="button" id="ks-user-dropdown-btn" class="text-xs font-semibold text-gray-800 ${isAdmin ? 'bg-amber-50 border border-amber-300' : 'bg-white border border-gray-200'} px-3.5 py-2 rounded-full flex items-center gap-1.5 hover:border-gray-300 transition-all shadow-sm">
             <span class="w-2 h-2 rounded-full ${isAdmin ? 'bg-amber-500' : 'bg-emerald-500'}"></span>
-            <span class="max-w-[110px] truncate">${escapeHtml(user.name || 'Akun')}</span>
+            <span class="max-w-[105px] truncate">${escapeHtml(user.name || 'Akun')}</span>
             <svg class="w-3.5 h-3.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
           </button>
           <div id="ks-user-dropdown-menu" class="hidden absolute right-0 mt-2 w-52 bg-white rounded-2xl shadow-xl border border-gray-100 p-2 z-50 text-xs">
@@ -241,65 +244,81 @@ window.KS = (function () {
               <div class="text-[11px] text-gray-400 truncate">${escapeHtml(user.email)}</div>
             </div>
             ${isAdmin ? `
-              <a href="/admin" class="flex items-center gap-2 px-3 py-2 mt-1 text-gray-700 hover:text-[#c92a2a] hover:bg-red-50 rounded-xl font-semibold">
-                <span>Dashboard Admin</span>
-              </a>
-              <a href="/admin/menu" class="flex items-center gap-2 px-3 py-2 text-gray-700 hover:text-[#c92a2a] hover:bg-red-50 rounded-xl font-medium">
-                <span>Kelola Menu</span>
-              </a>
-              <a href="/admin/laporan" class="flex items-center gap-2 px-3 py-2 text-gray-700 hover:text-[#c92a2a] hover:bg-red-50 rounded-xl font-medium">
-                <span>Laporan Penjualan</span>
-              </a>
+              <a href="/admin" class="flex items-center gap-2 px-3 py-2 mt-1 text-gray-700 hover:text-[#c92a2a] hover:bg-red-50 rounded-xl font-semibold">Dashboard Admin</a>
+              <a href="/admin/menu" class="flex items-center gap-2 px-3 py-2 text-gray-700 hover:text-[#c92a2a] hover:bg-red-50 rounded-xl font-medium">Kelola Menu</a>
+              <a href="/admin/laporan" class="flex items-center gap-2 px-3 py-2 text-gray-700 hover:text-[#c92a2a] hover:bg-red-50 rounded-xl font-medium">Laporan Penjualan</a>
             ` : `
-              <a href="/lacak" class="flex items-center gap-2 px-3 py-2 mt-1 text-gray-700 hover:text-[#c92a2a] hover:bg-red-50 rounded-xl font-medium">
-                <span>Riwayat & Lacak Pesanan</span>
-              </a>
+              <a href="/lacak" class="flex items-center gap-2 px-3 py-2 mt-1 text-gray-700 hover:text-[#c92a2a] hover:bg-red-50 rounded-xl font-medium">Riwayat & Lacak Pesanan</a>
             `}
             <div class="border-t border-gray-100 my-1"></div>
-            <button type="button" id="ks-logout-btn" class="w-full text-left px-3 py-2 text-red-600 hover:bg-red-50 rounded-xl font-semibold">
-              Keluar
-            </button>
+            <button type="button" class="ks-logout-trigger w-full text-left px-3 py-2 text-red-600 hover:bg-red-50 rounded-xl font-semibold">Keluar</button>
           </div>
         </div>
       `;
+
+      mobileAccountHtml = `
+        <div class="pt-3 mt-2 border-t border-gray-100 space-y-2">
+          <div class="px-3 py-2 bg-[#fcfaf6] rounded-xl border border-gray-100 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-xs font-bold text-gray-900 truncate">${escapeHtml(user.name)}</div>
+              <div class="text-[11px] text-gray-400 truncate">${escapeHtml(user.email)}</div>
+            </div>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isAdmin ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'} shrink-0">${isAdmin ? 'Admin' : 'Pembeli'}</span>
+          </div>
+          ${isAdmin
+            ? `<a href="/admin" class="block w-full text-center bg-amber-500 hover:bg-amber-600 text-white py-2.5 rounded-xl text-xs font-bold">Buka Dashboard Admin →</a>`
+            : `<a href="/lacak" class="block w-full text-center bg-gray-900 text-white py-2.5 rounded-xl text-xs font-bold">Riwayat Pesanan Saya</a>`}
+          <button type="button" class="ks-logout-trigger w-full py-2.5 rounded-xl border border-red-200 text-red-600 text-xs font-bold hover:bg-red-50">Keluar dari Akun</button>
+        </div>
+      `;
     } else {
-      authHtml = `
-        <a href="/login" class="text-xs font-semibold text-gray-700 hover:text-[#c92a2a] bg-white border border-gray-200 hover:border-gray-300 px-4 py-2 rounded-full transition-all flex items-center gap-1.5 shadow-sm">
+      desktopAuthHtml = `
+        <a href="/login" class="hidden sm:inline-flex text-xs font-semibold text-gray-700 hover:text-[#c92a2a] bg-white border border-gray-200 hover:border-gray-300 px-4 py-2 rounded-full transition-all items-center gap-1.5 shadow-sm">
           <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
           <span>Masuk</span>
         </a>
       `;
+      mobileAccountHtml = `
+        <div class="pt-3 mt-2 border-t border-gray-100">
+          <a href="/login" class="flex items-center justify-center gap-2 w-full bg-white border border-gray-300 hover:bg-gray-50 text-gray-800 py-2.5 rounded-xl text-xs font-bold">
+            <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
+            <span>Masuk / Daftar Akun</span>
+          </a>
+        </div>
+      `;
     }
 
     mount.innerHTML = `
-      <div id="ks-closed-banner" class="hidden bg-amber-100 border-b border-amber-200 text-amber-900 text-xs font-semibold py-2 px-4 text-center">
+      <div id="ks-closed-banner" class="hidden bg-amber-100 border-b border-amber-200 text-amber-900 text-[11px] sm:text-xs font-semibold py-2 px-4 text-center">
         Maaf, counter KEBAB SIMPANG saat ini sedang tutup sementara. Silakan cek jam operasional di halaman Kontak.
       </div>
       <nav class="w-full bg-[#fcfaf6]/95 backdrop-blur-md border-b border-gray-200/70 sticky top-0 z-40">
-        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-20 flex items-center justify-between gap-3">
-          <a href="/" class="flex items-center gap-3 shrink-0">
-            <div class="w-9 h-9 rounded-lg bg-[#c92a2a] text-white font-extrabold flex items-center justify-center text-sm tracking-tight shadow-sm">KS</div>
-            <span class="font-extrabold text-gray-900 text-base sm:text-lg tracking-tight">KEBAB SIMPANG</span>
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-2">
+          <a href="/" class="flex items-center gap-2 sm:gap-3 min-w-0">
+            <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-[#c92a2a] text-white font-extrabold flex items-center justify-center text-xs sm:text-sm tracking-tight shadow-sm shrink-0">KS</div>
+            <span class="font-extrabold text-gray-900 text-sm sm:text-lg tracking-tight truncate">KEBAB SIMPANG</span>
           </a>
 
-          <div class="hidden md:flex items-center gap-7">
+          <div class="hidden md:flex items-center gap-6 lg:gap-7">
             ${linksHtml}
           </div>
 
-          <div class="flex items-center gap-2.5">
-            ${authHtml}
-            <button type="button" id="ks-nav-cart-btn" class="bg-[#c92a2a] hover:bg-[#b02222] text-white px-3.5 sm:px-4 py-2 rounded-full font-semibold text-xs sm:text-sm flex items-center gap-2 transition-all shadow-sm">
+          <div class="flex items-center gap-2 shrink-0">
+            ${desktopAuthHtml}
+            <button type="button" id="ks-nav-cart-btn" class="bg-[#c92a2a] hover:bg-[#b02222] text-white px-3 sm:px-4 py-2 rounded-full font-semibold text-xs sm:text-sm flex items-center gap-1.5 sm:gap-2 transition-all shadow-sm">
               <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2 9m12-9l2 9m-9-4h4"></path></svg>
-              <span>Keranjang · <span class="ks-cart-badge">${totalQty}</span></span>
+              <span class="hidden sm:inline">Keranjang ·</span>
+              <span class="ks-cart-badge font-extrabold">${totalQty}</span>
             </button>
-            <button type="button" id="ks-mobile-menu-btn" aria-label="Buka Menu" class="md:hidden p-2 rounded-xl border border-gray-200 bg-white text-gray-700 hover:bg-gray-100">
+            <button type="button" id="ks-mobile-menu-btn" aria-label="Buka Menu Navigasi" class="md:hidden p-2 rounded-xl border border-gray-200 bg-white text-gray-700 hover:bg-gray-100">
               <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
             </button>
           </div>
         </div>
 
-        <div id="ks-mobile-menu" class="hidden md:hidden border-t border-gray-200 bg-white px-4 py-3 space-y-1 shadow-lg">
+        <div id="ks-mobile-menu" class="hidden md:hidden border-t border-gray-200 bg-white px-4 py-3.5 space-y-1 shadow-xl">
           ${mobileLinksHtml}
+          ${mobileAccountHtml}
         </div>
       </nav>
     `;
@@ -307,7 +326,13 @@ window.KS = (function () {
     const mobileBtn = document.getElementById('ks-mobile-menu-btn');
     const mobileMenu = document.getElementById('ks-mobile-menu');
     if (mobileBtn && mobileMenu) {
-      mobileBtn.addEventListener('click', () => mobileMenu.classList.toggle('hidden'));
+      mobileBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        mobileMenu.classList.toggle('hidden');
+      });
+      mobileMenu.querySelectorAll('a').forEach(link => {
+        link.addEventListener('click', () => mobileMenu.classList.add('hidden'));
+      });
     }
 
     const dropBtn = document.getElementById('ks-user-dropdown-btn');
@@ -320,14 +345,13 @@ window.KS = (function () {
       document.addEventListener('click', () => dropMenu.classList.add('hidden'));
     }
 
-    const logoutBtn = document.getElementById('ks-logout-btn');
-    if (logoutBtn) {
-      logoutBtn.addEventListener('click', () => {
+    mount.querySelectorAll('.ks-logout-trigger').forEach(btn => {
+      btn.addEventListener('click', () => {
         clearAuth();
         showToast('Berhasil keluar dari akun');
         setTimeout(() => { window.location.href = '/'; }, 400);
       });
-    }
+    });
 
     const cartBtn = document.getElementById('ks-nav-cart-btn');
     if (cartBtn) {
@@ -361,18 +385,18 @@ window.KS = (function () {
       : `<a href="/login" class="hover:text-white transition-colors">Masuk</a>`;
 
     mount.innerHTML = `
-      <footer class="bg-[#1c1917] text-white py-8 mt-16">
-        <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <footer class="bg-[#1c1917] text-white pt-8 pb-24 lg:pb-8 mt-12 sm:mt-16">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
           <div class="flex items-center gap-2.5">
             <div class="w-7 h-7 rounded-md bg-[#c92a2a] text-white font-extrabold text-xs flex items-center justify-center">KS</div>
             <span class="font-extrabold tracking-wider text-sm">KEBAB SIMPANG</span>
           </div>
-          <div class="flex flex-wrap items-center justify-center gap-5 text-xs text-gray-400">
+          <div class="flex flex-wrap items-center justify-center gap-4 sm:gap-5 text-xs text-gray-400">
             <a href="/menu" class="hover:text-white transition-colors">Menu</a>
             <a href="/cara-pesan" class="hover:text-white transition-colors">Cara Pesan</a>
             <a href="/lacak" class="hover:text-white transition-colors">Lacak Pesanan</a>
             ${accountLink}
-            <span class="text-gray-500">© 2026 KEBAB SIMPANG. Semua hak dilindungi.</span>
+            <span class="text-gray-500 w-full sm:w-auto pt-1 sm:pt-0">© 2026 KEBAB SIMPANG.</span>
           </div>
         </div>
       </footer>
@@ -388,7 +412,7 @@ window.KS = (function () {
     if (!mobileBar) {
       mobileBar = document.createElement('div');
       mobileBar.id = 'ks-mobile-cart-bar';
-      mobileBar.className = 'fixed bottom-4 left-4 right-4 z-40 lg:hidden hidden';
+      mobileBar.className = 'fixed bottom-3 left-3 right-3 z-40 lg:hidden hidden';
       document.body.appendChild(mobileBar);
     }
 
@@ -413,9 +437,9 @@ window.KS = (function () {
                 </div>
               </div>
               <div class="flex items-center gap-2 shrink-0">
-                <button type="button" data-cart-dec="${idx}" class="w-6 h-6 rounded-full border border-gray-300 text-gray-600 flex items-center justify-center text-xs hover:bg-gray-100 font-bold">−</button>
+                <button type="button" data-cart-dec="${idx}" class="w-7 h-7 rounded-full border border-gray-300 text-gray-600 flex items-center justify-center text-xs hover:bg-gray-100 font-bold">−</button>
                 <span class="text-xs font-bold text-gray-900 w-4 text-center">${item.qty}</span>
-                <button type="button" data-cart-inc="${idx}" class="w-6 h-6 rounded-full bg-[#c92a2a] text-white flex items-center justify-center text-xs hover:bg-[#b02222] font-bold">+</button>
+                <button type="button" data-cart-inc="${idx}" class="w-7 h-7 rounded-full bg-[#c92a2a] text-white flex items-center justify-center text-xs hover:bg-[#b02222] font-bold">+</button>
               </div>
             </div>
           `).join('');
@@ -471,16 +495,16 @@ window.KS = (function () {
         checkoutBtn.addEventListener('click', () => { window.location.href = '/checkout'; });
       }
 
-      // Floating Mobile Bar
+      // Floating Mobile Checkout Bar
       if (totalQty > 0) {
         mobileBar.classList.remove('hidden');
         mobileBar.innerHTML = `
-          <a href="/checkout" class="bg-[#1c1917] text-white rounded-2xl px-4 py-3.5 shadow-2xl border border-white/10 flex items-center justify-between gap-3">
-            <div class="flex items-center gap-3">
-              <span class="w-7 h-7 rounded-full bg-[#c92a2a] text-white font-extrabold text-xs flex items-center justify-center">${totalQty}</span>
-              <div>
-                <div class="text-xs font-extrabold">${formatRupiah(subtotal)}</div>
-                <div class="text-[10px] text-gray-400">Siap lanjut ke pembayaran QRIS</div>
+          <a href="/checkout" class="bg-[#1c1917] text-white rounded-2xl px-4 py-3 shadow-2xl border border-white/10 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-7 h-7 rounded-full bg-[#c92a2a] text-white font-extrabold text-xs flex items-center justify-center shrink-0">${totalQty}</span>
+              <div class="min-w-0">
+                <div class="text-xs font-extrabold truncate">${formatRupiah(subtotal)}</div>
+                <div class="text-[10px] text-gray-400 truncate">Ketuk untuk lanjut ke pembayaran</div>
               </div>
             </div>
             <span class="bg-[#c92a2a] px-3.5 py-2 rounded-xl text-xs font-bold shrink-0">Checkout →</span>
@@ -495,23 +519,23 @@ window.KS = (function () {
     window.addEventListener('ks:cart-updated', draw);
   }
 
-  // --- Shared Customization Modal (Matches PDF Page 2 Exactly) ---
+  // --- Shared Customization Modal (Bottom-Sheet on Mobile, Centered Card on Desktop) ---
   function ensureCustomizeModal() {
     if (document.getElementById('ks-customize-modal')) return;
     const modal = document.createElement('div');
     modal.id = 'ks-customize-modal';
-    modal.className = 'fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden';
+    modal.className = 'fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center sm:p-4 hidden';
     modal.innerHTML = `
-      <div class="bg-white rounded-3xl w-full max-w-[480px] overflow-hidden shadow-2xl relative modal-card-anim max-h-[92vh] flex flex-col">
-        <div class="relative h-48 w-full bg-gray-100 shrink-0">
+      <div class="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-[480px] overflow-hidden shadow-2xl relative modal-card-anim max-h-[90dvh] flex flex-col">
+        <div class="relative h-40 sm:h-48 w-full bg-gray-100 shrink-0">
           <img id="ks-mod-img" src="" alt="" class="w-full h-full object-cover">
           <button type="button" id="ks-mod-close" class="absolute top-3 right-3 w-9 h-9 rounded-full bg-white/95 hover:bg-white text-gray-800 flex items-center justify-center text-base font-bold shadow-md transition-all">✕</button>
         </div>
-        <div class="p-6 space-y-5 overflow-y-auto">
+        <div class="p-5 sm:p-6 space-y-4 sm:space-y-5 overflow-y-auto">
           <div>
             <div class="flex items-center justify-between gap-3">
-              <h3 id="ks-mod-title" class="text-xl font-extrabold text-gray-900 tracking-tight"></h3>
-              <span id="ks-mod-price" class="text-lg font-extrabold text-[#c92a2a] shrink-0"></span>
+              <h3 id="ks-mod-title" class="text-lg sm:text-xl font-extrabold text-gray-900 tracking-tight"></h3>
+              <span id="ks-mod-price" class="text-base sm:text-lg font-extrabold text-[#c92a2a] shrink-0"></span>
             </div>
             <p id="ks-mod-desc" class="text-xs text-gray-500 mt-1"></p>
           </div>
@@ -532,14 +556,14 @@ window.KS = (function () {
             <div class="space-y-2 text-xs" id="ks-mod-toppings"></div>
           </div>
 
-          <div class="flex items-center gap-3 pt-2">
-            <div class="flex items-center gap-3 bg-gray-50 px-3 py-2 rounded-full border border-gray-200">
+          <div class="flex items-center gap-2.5 sm:gap-3 pt-2">
+            <div class="flex items-center gap-2.5 bg-gray-50 px-2.5 py-2 rounded-full border border-gray-200 shrink-0">
               <button type="button" id="ks-mod-qty-dec" class="w-7 h-7 rounded-full border border-gray-200 bg-white text-gray-600 hover:bg-gray-100 flex items-center justify-center font-bold text-sm">−</button>
               <span id="ks-mod-qty" class="text-xs font-bold text-gray-900 w-4 text-center">1</span>
               <button type="button" id="ks-mod-qty-inc" class="w-7 h-7 rounded-full bg-[#c92a2a] text-white flex items-center justify-center font-bold text-sm hover:bg-[#b02222]">+</button>
             </div>
-            <button type="button" id="ks-mod-submit" class="flex-1 bg-[#c92a2a] hover:bg-[#b02222] text-white py-3.5 px-4 rounded-full font-bold text-xs sm:text-sm text-center transition-all shadow-sm">
-              Tambah ke Keranjang · <span id="ks-mod-total"></span>
+            <button type="button" id="ks-mod-submit" class="flex-1 bg-[#c92a2a] hover:bg-[#b02222] text-white py-3.5 px-3 rounded-full font-bold text-xs sm:text-sm text-center transition-all shadow-sm truncate">
+              + Keranjang · <span id="ks-mod-total"></span>
             </button>
           </div>
         </div>
@@ -576,9 +600,9 @@ window.KS = (function () {
       spicesEl.innerHTML = spices.map(sp => {
         const checked = sp === selectedSpice;
         return `
-          <label class="border ${checked ? 'border-2 border-[#c92a2a] bg-[#fff5f5] font-bold text-gray-900' : 'border-gray-200 text-gray-700 hover:border-gray-300'} rounded-xl p-3 flex items-center gap-2 cursor-pointer transition-all">
-            <input type="radio" name="ks_spice_radio" value="${sp}" ${checked ? 'checked' : ''} class="accent-[#c92a2a]">
-            <span>${sp}</span>
+          <label class="border ${checked ? 'border-2 border-[#c92a2a] bg-[#fff5f5] font-bold text-[#c92a2a]' : 'border-gray-200 text-gray-700 hover:border-gray-300'} rounded-xl py-2.5 px-2 flex items-center justify-center sm:justify-start gap-1.5 cursor-pointer transition-all text-center">
+            <input type="radio" name="ks_spice_radio" value="${sp}" ${checked ? 'checked' : ''} class="hidden sm:inline-block accent-[#c92a2a]">
+            <span class="whitespace-nowrap text-[11px] sm:text-xs">${sp}</span>
           </label>
         `;
       }).join('');
@@ -661,38 +685,38 @@ window.KS = (function () {
     document.getElementById('ks-customize-modal').classList.remove('hidden');
   }
 
-  // --- Shared Menu Card Grid Renderer ---
+  // --- Shared Menu Card Grid Renderer (Compact Horizontal Card on Mobile, Vertical Card on sm+) ---
   function renderMenuGrid(containerEl, items, isOpen = true) {
     if (!containerEl) return;
     if (!items || items.length === 0) {
-      containerEl.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-gray-200 p-10 text-center text-xs text-gray-500">Tidak ada menu yang cocok dengan pencarian.</div>`;
+      containerEl.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-gray-200 p-8 text-center text-xs text-gray-500">Tidak ada menu yang cocok dengan pencarian.</div>`;
       return;
     }
     containerEl.innerHTML = items.map((item, idx) => {
       const avail = Number(item.is_available) === 1 && isOpen;
       return `
-        <div class="bg-white rounded-2xl border border-gray-200/90 overflow-hidden shadow-sm hover:shadow-md transition-all flex flex-col justify-between group">
-          <div>
-            <div class="aspect-[16/10] bg-gray-100 relative overflow-hidden">
-              <img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.name)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 ${!avail ? 'grayscale opacity-60' : ''}">
-              ${Number(item.is_available) !== 1 ? '<span class="absolute top-3 right-3 bg-gray-900/85 text-white px-3 py-1 rounded-full text-[11px] font-bold">Stok Habis</span>' : ''}
-            </div>
-            <div class="p-4 pb-2">
-              <h3 class="font-bold text-gray-900 text-base">${escapeHtml(item.name)}</h3>
-              <p class="text-xs text-gray-500 mt-1 line-clamp-2">${escapeHtml(item.description || '')}</p>
-            </div>
+        <div class="bg-white rounded-2xl border border-gray-200/90 overflow-hidden shadow-sm hover:shadow-md transition-all flex flex-row sm:flex-col justify-between group p-3 sm:p-0 gap-3.5 sm:gap-0">
+          <div class="w-28 h-28 sm:w-full sm:h-auto sm:aspect-[16/10] rounded-xl sm:rounded-none bg-gray-100 relative overflow-hidden shrink-0">
+            <img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.name)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 ${!avail ? 'grayscale opacity-60' : ''}">
+            ${Number(item.is_available) !== 1 ? '<span class="absolute top-1.5 right-1.5 sm:top-3 sm:right-3 bg-gray-900/85 text-white px-2 sm:px-3 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-[11px] font-bold">Habis</span>' : ''}
           </div>
-          <div class="px-4 pb-4 pt-3 flex items-center justify-between">
-            <span class="font-extrabold text-[#c92a2a] text-sm sm:text-base">${formatRupiah(item.price)}</span>
-            ${avail ? `
-              <button type="button" data-menu-idx="${idx}" class="bg-[#c92a2a] hover:bg-[#b02222] text-white px-4 py-1.5 rounded-full text-xs font-semibold transition-all shadow-sm">
-                + Tambah
-              </button>
-            ` : `
-              <button type="button" disabled class="bg-gray-100 text-gray-400 px-4 py-1.5 rounded-full text-xs font-semibold cursor-not-allowed">
-                ${!isOpen ? 'Toko Tutup' : 'Habis'}
-              </button>
-            `}
+          <div class="flex-1 flex flex-col justify-between min-w-0 sm:p-4">
+            <div>
+              <h3 class="font-bold text-gray-900 text-sm sm:text-base truncate">${escapeHtml(item.name)}</h3>
+              <p class="text-xs text-gray-500 mt-0.5 sm:mt-1 line-clamp-2">${escapeHtml(item.description || '')}</p>
+            </div>
+            <div class="pt-2.5 sm:pt-3 flex items-center justify-between gap-2">
+              <span class="font-extrabold text-[#c92a2a] text-sm sm:text-base whitespace-nowrap">${formatRupiah(item.price)}</span>
+              ${avail ? `
+                <button type="button" data-menu-idx="${idx}" class="bg-[#c92a2a] hover:bg-[#b02222] text-white px-3.5 sm:px-4 py-1.5 rounded-full text-xs font-semibold transition-all shadow-sm shrink-0">
+                  + Tambah
+                </button>
+              ` : `
+                <button type="button" disabled class="bg-gray-100 text-gray-400 px-3 sm:px-4 py-1.5 rounded-full text-xs font-semibold cursor-not-allowed shrink-0">
+                  ${!isOpen ? 'Tutup' : 'Habis'}
+                </button>
+              `}
+            </div>
           </div>
         </div>
       `;

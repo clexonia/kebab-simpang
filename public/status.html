@@ -12,49 +12,49 @@
 </head>
 <body class="min-h-screen flex flex-col justify-between selection:bg-red-100 selection:text-red-900">
 
-  <nav class="w-full bg-white border-b border-gray-200/80">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-20 flex items-center justify-between">
-      <a href="/" class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-lg bg-[#c92a2a] text-white font-extrabold flex items-center justify-center text-sm shadow-sm">KS</div>
-        <span class="font-extrabold text-gray-900 text-lg tracking-tight">KEBAB SIMPANG</span>
+  <nav class="w-full bg-white border-b border-gray-200/80 sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-2">
+      <a href="/" class="flex items-center gap-2 sm:gap-3 min-w-0">
+        <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-[#c92a2a] text-white font-extrabold flex items-center justify-center text-xs sm:text-sm shadow-sm shrink-0">KS</div>
+        <span class="font-extrabold text-gray-900 text-sm sm:text-lg tracking-tight truncate">KEBAB SIMPANG</span>
       </a>
-      <a href="/menu" class="text-xs sm:text-sm font-semibold text-[#c92a2a] hover:underline">
-        ← Kembali ke menu
+      <a href="/menu" class="text-xs sm:text-sm font-semibold text-[#c92a2a] hover:underline shrink-0">
+        ← Menu
       </a>
     </div>
   </nav>
 
-  <main class="max-w-2xl mx-auto px-4 sm:px-6 py-10 w-full flex-1 flex flex-col justify-center">
+  <main class="max-w-2xl mx-auto px-4 sm:px-6 py-6 sm:py-10 w-full flex-1 flex flex-col justify-center">
     <!-- Loading State -->
-    <div id="st-loading" class="bg-white rounded-3xl border border-gray-200 p-12 text-center space-y-3 shadow-sm">
+    <div id="st-loading" class="bg-white rounded-3xl border border-gray-200 p-10 sm:p-12 text-center space-y-3 shadow-sm">
       <div class="w-10 h-10 border-4 border-red-100 border-t-[#c92a2a] rounded-full animate-spin mx-auto"></div>
       <div class="text-sm font-bold text-gray-900">Memuat status pesanan...</div>
     </div>
 
-    <div id="st-error" class="hidden bg-white rounded-3xl border border-gray-200 p-10 text-center space-y-4 shadow-sm">
+    <div id="st-error" class="hidden bg-white rounded-3xl border border-gray-200 p-8 sm:p-10 text-center space-y-4 shadow-sm">
       <div class="text-base font-bold text-gray-900">Nomor Pesanan Tidak Ditemukan</div>
       <p class="text-xs text-gray-500">Silakan cek nomor pesananmu melalui halaman Lacak Pesanan.</p>
       <a href="/lacak" class="inline-block bg-[#c92a2a] text-white px-6 py-2.5 rounded-full text-xs font-bold">Cari Pesanan</a>
     </div>
 
-    <div id="st-card" class="hidden bg-white rounded-3xl border border-gray-200/90 p-7 sm:p-10 shadow-sm text-center">
+    <div id="st-card" class="hidden bg-white rounded-3xl border border-gray-200/90 p-5 sm:p-10 shadow-sm text-center">
       <div class="text-xs text-gray-500 font-medium">Nomor pesananmu</div>
-      <h1 id="st-order-no" class="text-4xl sm:text-5xl font-extrabold text-[#c92a2a] tracking-tight my-2">—</h1>
+      <h1 id="st-order-no" class="text-3xl sm:text-5xl font-extrabold text-[#c92a2a] tracking-tight my-1.5 sm:my-2">—</h1>
 
       <div id="st-pill" class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-600 border border-blue-100 my-2">
         <span id="st-pill-dot" class="w-2 h-2 rounded-full bg-blue-500 animate-pulse"></span>
         <span id="st-pill-text">Memuat...</span>
       </div>
 
-      <div id="st-stepper-wrap" class="my-8 px-1 sm:px-4">
-        <div class="grid grid-cols-4 relative">
+      <div id="st-stepper-wrap" class="my-6 sm:my-8 px-0 sm:px-4">
+        <div class="grid grid-cols-4 gap-1 relative">
           <div class="absolute top-3.5 left-[12.5%] right-[12.5%] h-[2px] bg-gray-200 z-0">
             <div id="st-line-fill" class="h-full bg-emerald-600 transition-all duration-500" style="width: 33%;"></div>
           </div>
-          <div id="st-step-1" class="flex flex-col items-center relative z-10"></div>
-          <div id="st-step-2" class="flex flex-col items-center relative z-10"></div>
-          <div id="st-step-3" class="flex flex-col items-center relative z-10"></div>
-          <div id="st-step-4" class="flex flex-col items-center relative z-10"></div>
+          <div id="st-step-1" class="flex flex-col items-center relative z-10 px-0.5"></div>
+          <div id="st-step-2" class="flex flex-col items-center relative z-10 px-0.5"></div>
+          <div id="st-step-3" class="flex flex-col items-center relative z-10 px-0.5"></div>
+          <div id="st-step-4" class="flex flex-col items-center relative z-10 px-0.5"></div>
         </div>
       </div>
 
@@ -86,14 +86,14 @@
         </div>
       </div>
 
-      <div class="pt-7 flex flex-wrap items-center justify-center gap-3">
-        <a id="st-pay-now-btn" href="#" class="hidden bg-[#c92a2a] hover:bg-[#b02222] text-white px-7 py-2.5 rounded-full font-bold text-sm transition-all shadow-sm">
+      <div class="pt-6 sm:pt-7 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2.5 sm:gap-3">
+        <a id="st-pay-now-btn" href="#" class="hidden bg-[#c92a2a] hover:bg-[#b02222] text-white px-7 py-3 sm:py-2.5 rounded-full font-bold text-xs sm:text-sm text-center transition-all shadow-sm">
           Bayar QRIS Sekarang
         </a>
-        <button type="button" id="st-cancel-btn" class="hidden border border-red-200 hover:bg-red-50 text-red-600 px-6 py-2.5 rounded-full font-bold text-sm transition-all">
+        <button type="button" id="st-cancel-btn" class="hidden border border-red-200 hover:bg-red-50 text-red-600 px-6 py-3 sm:py-2.5 rounded-full font-bold text-xs sm:text-sm transition-all">
           Batalkan Pesanan
         </button>
-        <a href="/menu" class="border-2 border-[#c92a2a] text-[#c92a2a] hover:bg-red-50 px-8 py-2.5 rounded-full font-bold text-sm transition-all">
+        <a href="/menu" class="border-2 border-[#c92a2a] text-[#c92a2a] hover:bg-red-50 px-8 py-2.5 rounded-full font-bold text-xs sm:text-sm text-center transition-all">
           Pesan Lagi
         </a>
       </div>
@@ -101,8 +101,8 @@
   </main>
 
   <!-- Modal Konfirmasi Pembatalan Pesanan -->
-  <div id="st-cancel-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
-    <div class="bg-white rounded-3xl w-full max-w-sm p-6 shadow-2xl space-y-4 modal-card-anim">
+  <div id="st-cancel-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center sm:p-4 hidden">
+    <div class="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-sm p-6 shadow-2xl space-y-4 modal-card-anim">
       <div class="w-12 h-12 rounded-2xl bg-red-50 text-[#c92a2a] flex items-center justify-center mx-auto">
         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
       </div>
@@ -145,12 +145,12 @@
 
       function stepCircle(state, num, labelHtml) {
         if (state === 'done') {
-          return `<div class="w-7 h-7 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs font-bold ring-4 ring-white">${checkSvg}</div><span class="text-[11px] font-semibold text-gray-800 mt-2 leading-tight">${labelHtml}</span>`;
+          return `<div class="w-7 h-7 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs font-bold ring-4 ring-white">${checkSvg}</div><span class="text-[10px] sm:text-[11px] font-semibold text-gray-800 mt-2 leading-tight">${labelHtml}</span>`;
         }
         if (state === 'active') {
-          return `<div class="w-7 h-7 rounded-full bg-[#c92a2a] text-white flex items-center justify-center text-xs font-bold ring-4 ring-white">${num}</div><span class="text-[11px] font-bold text-gray-900 mt-2 leading-tight">${labelHtml}</span>`;
+          return `<div class="w-7 h-7 rounded-full bg-[#c92a2a] text-white flex items-center justify-center text-xs font-bold ring-4 ring-white">${num}</div><span class="text-[10px] sm:text-[11px] font-bold text-gray-900 mt-2 leading-tight">${labelHtml}</span>`;
         }
-        return `<div class="w-7 h-7 rounded-full border border-gray-300 bg-white text-gray-400 flex items-center justify-center text-xs font-bold ring-4 ring-white">${num}</div><span class="text-[11px] text-gray-400 mt-2 leading-tight">${labelHtml}</span>`;
+        return `<div class="w-7 h-7 rounded-full border border-gray-300 bg-white text-gray-400 flex items-center justify-center text-xs font-bold ring-4 ring-white">${num}</div><span class="text-[10px] sm:text-[11px] text-gray-400 mt-2 leading-tight">${labelHtml}</span>`;
       }
 
       function maskWa(wa) {

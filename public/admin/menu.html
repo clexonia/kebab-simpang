@@ -28,13 +28,17 @@
     </div>
 
     <!-- Card 1: Daftar Menu -->
-    <div class="bg-white rounded-3xl border border-gray-200/90 p-6 shadow-sm">
+    <div class="bg-white rounded-2xl sm:rounded-3xl border border-gray-200/90 p-4 sm:p-6 shadow-sm">
       <div class="flex items-center justify-between mb-4">
         <h2 class="font-bold text-gray-900 text-base">Daftar Menu</h2>
         <span class="text-xs text-gray-400 font-medium" id="menu-count-label">0 menu</span>
       </div>
 
-      <div class="overflow-x-auto">
+      <!-- Mobile Menu Cards (< md) -->
+      <div id="admin-menu-mobile" class="md:hidden space-y-3"></div>
+
+      <!-- Desktop Menu Table (md+) -->
+      <div class="hidden md:block overflow-x-auto">
         <table class="w-full text-left text-xs">
           <thead>
             <tr class="bg-[#faf6ef] text-[#78716c] font-bold uppercase text-[10px] tracking-wider">
@@ -209,6 +213,8 @@
       function renderMenuTable() {
         document.getElementById('menu-count-label').textContent = `${menuItems.length} menu`;
         const tbody = document.getElementById('admin-menu-tbody');
+        const mobileWrap = document.getElementById('admin-menu-mobile');
+
         tbody.innerHTML = menuItems.map((it, idx) => {
           const avail = Number(it.is_available) === 1;
           return `
@@ -241,23 +247,57 @@
           `;
         }).join('');
 
-        tbody.querySelectorAll('[data-toggle-menu]').forEach(cb => {
+        mobileWrap.innerHTML = menuItems.map((it, idx) => {
+          const avail = Number(it.is_available) === 1;
+          return `
+            <div class="bg-[#fcfaf6] border border-gray-200/90 rounded-2xl p-3.5 space-y-3">
+              <div class="flex items-center gap-3">
+                <img src="${KS.escapeHtml(it.image)}" class="w-14 h-14 rounded-xl object-cover bg-gray-100 shrink-0">
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-bold text-xs text-gray-900 truncate">${KS.escapeHtml(it.name)}</span>
+                    <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white border border-gray-200 text-gray-600 shrink-0">${KS.escapeHtml(it.category)}</span>
+                  </div>
+                  <div class="font-extrabold text-xs text-[#c92a2a] mt-0.5">${KS.formatRupiah(it.price)}</div>
+                  <div class="text-[11px] text-gray-400 truncate mt-0.5">${KS.escapeHtml(it.description || '')}</div>
+                </div>
+              </div>
+              <div class="flex items-center justify-between pt-2 border-t border-gray-200/60">
+                <label class="inline-flex items-center gap-2 cursor-pointer">
+                  <input type="checkbox" ${avail ? 'checked' : ''} data-toggle-menu="${it.id}" class="sr-only switch-checkbox">
+                  <div class="w-9 h-5 bg-gray-200 rounded-full switch-label transition-colors">
+                    <div class="w-4 h-4 bg-white rounded-full shadow-md switch-ball transition-transform transform translate-x-0.5 mt-0.5"></div>
+                  </div>
+                  <span class="text-xs font-semibold ${avail ? 'text-emerald-600' : 'text-gray-400'}">${avail ? 'Tersedia' : 'Habis'}</span>
+                </label>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" data-edit-menu="${idx}" class="bg-white border border-gray-200 text-gray-700 px-3.5 py-1.5 rounded-xl text-xs font-semibold">Edit</button>
+                  <button type="button" data-del-menu="${idx}" class="bg-red-50 text-red-600 px-3.5 py-1.5 rounded-xl text-xs font-semibold">Hapus</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        document.querySelectorAll('[data-toggle-menu]').forEach(cb => {
           cb.addEventListener('change', async () => {
             await KS.apiFetch(`/api/menu/${cb.dataset.toggleMenu}/toggle`, { method: 'PATCH' });
+            KS.invalidateCache();
             KS.showToast('Status ketersediaan menu diperbarui');
             loadAll();
           });
         });
 
-        tbody.querySelectorAll('[data-edit-menu]').forEach(btn => {
+        document.querySelectorAll('[data-edit-menu]').forEach(btn => {
           btn.addEventListener('click', () => openMenuModal(menuItems[Number(btn.dataset.editMenu)]));
         });
 
-        tbody.querySelectorAll('[data-del-menu]').forEach(btn => {
+        document.querySelectorAll('[data-del-menu]').forEach(btn => {
           const item = menuItems[Number(btn.dataset.delMenu)];
           btn.addEventListener('click', () => {
             askConfirm('Hapus Menu?', `Menu "${item.name}" akan dihapus permanen dari katalog.`, async () => {
               await KS.apiFetch(`/api/menu/${item.id}`, { method: 'DELETE' });
+              KS.invalidateCache();
               KS.showToast(`Menu "${item.name}" dihapus`);
               loadAll();
             });
@@ -274,10 +314,12 @@
         wrap.innerHTML = toppings.map((t, idx) => {
           const avail = Number(t.is_available) === 1;
           return `
-            <div class="flex items-center justify-between bg-[#fcfaf6] border border-gray-200/80 rounded-2xl px-4 py-3.5">
-              <span class="font-bold text-xs text-gray-900">${KS.escapeHtml(t.name)}</span>
-              <div class="flex items-center gap-3 sm:gap-4">
-                <span class="text-xs text-gray-600 font-medium">+ ${KS.formatRupiah(t.price)}</span>
+            <div class="flex flex-wrap items-center justify-between gap-2.5 bg-[#fcfaf6] border border-gray-200/80 rounded-2xl px-4 py-3.5">
+              <div>
+                <span class="font-bold text-xs text-gray-900">${KS.escapeHtml(t.name)}</span>
+                <span class="text-xs text-[#c92a2a] font-bold ml-2">+ ${KS.formatRupiah(t.price)}</span>
+              </div>
+              <div class="flex items-center gap-2.5 sm:gap-3.5">
                 <label class="relative inline-flex items-center cursor-pointer">
                   <input type="checkbox" ${avail ? 'checked' : ''} data-toggle-top="${t.id}" class="sr-only switch-checkbox">
                   <div class="w-9 h-5 bg-gray-200 rounded-full switch-label transition-colors">

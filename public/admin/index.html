@@ -14,51 +14,51 @@
 
   <div id="admin-sidebar-mount"></div>
 
-  <main class="flex-1 p-5 sm:p-8 overflow-y-auto">
-    <!-- Top Header (Matches PDF Page 6) -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6">
+  <main class="flex-1 p-4 sm:p-8 overflow-y-auto min-w-0">
+    <!-- Top Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pb-5 sm:pb-6">
       <div>
         <h1 class="text-2xl sm:text-3xl font-extrabold text-[#1c1917] tracking-tight">Pesanan Masuk</h1>
-        <p class="text-xs text-gray-500 mt-1" id="admin-date-text"></p>
+        <p class="text-xs text-gray-500 mt-0.5 sm:mt-1" id="admin-date-text"></p>
       </div>
 
-      <div class="flex flex-wrap items-center gap-3">
+      <div class="flex items-center gap-2.5">
         <div class="relative flex-1 sm:flex-initial">
           <input type="text" id="orders-search" placeholder="Cari nomor pesanan / WA..." class="w-full sm:w-64 bg-white border border-gray-200 rounded-full pl-9 pr-4 py-2 text-xs focus:outline-none focus:border-[#c92a2a]">
-          <svg class="w-3.5 h-3.5 text-gray-400 absolute left-3.5 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+          <svg class="w-3.5 h-3.5 text-gray-400 absolute left-3.5 top-3 sm:top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
         </div>
-        <a href="/admin/menu" class="bg-[#c92a2a] hover:bg-[#b02222] text-white px-5 py-2 rounded-full text-xs font-bold transition-all shadow-sm">
+        <a href="/admin/menu" class="bg-[#c92a2a] hover:bg-[#b02222] text-white px-4 sm:px-5 py-2.5 sm:py-2 rounded-full text-xs font-bold transition-all shadow-sm shrink-0">
           Kelola Menu
         </a>
       </div>
     </div>
 
-    <!-- 4 KPI Stats Cards (Matches PDF Page 6, 100% Real Data) -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-      <div class="bg-white rounded-2xl border border-gray-200/90 p-5 shadow-sm">
-        <div class="text-xs text-gray-500 font-medium">Total pesanan</div>
-        <div class="text-3xl font-extrabold text-gray-900 mt-2" id="kpi-total">0</div>
+    <!-- 4 KPI Stats Cards (Mobile-safe font sizing) -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6 sm:mb-8">
+      <div class="bg-white rounded-2xl border border-gray-200/90 p-4 sm:p-5 shadow-sm">
+        <div class="text-[11px] sm:text-xs text-gray-500 font-medium">Total pesanan</div>
+        <div class="text-2xl sm:text-3xl font-extrabold text-gray-900 mt-1.5" id="kpi-total">0</div>
       </div>
 
-      <div class="bg-white rounded-2xl border border-gray-200/90 p-5 shadow-sm">
-        <div class="text-xs text-gray-500 font-medium">Perlu diproses</div>
-        <div class="text-3xl font-extrabold text-blue-600 mt-2" id="kpi-pending">0</div>
+      <div class="bg-white rounded-2xl border border-gray-200/90 p-4 sm:p-5 shadow-sm">
+        <div class="text-[11px] sm:text-xs text-gray-500 font-medium">Perlu diproses</div>
+        <div class="text-2xl sm:text-3xl font-extrabold text-blue-600 mt-1.5" id="kpi-pending">0</div>
       </div>
 
-      <div class="bg-white rounded-2xl border border-gray-200/90 p-5 shadow-sm">
-        <div class="text-xs text-gray-500 font-medium">Siap diambil</div>
-        <div class="text-3xl font-extrabold text-emerald-600 mt-2" id="kpi-ready">0</div>
+      <div class="bg-white rounded-2xl border border-gray-200/90 p-4 sm:p-5 shadow-sm">
+        <div class="text-[11px] sm:text-xs text-gray-500 font-medium">Siap diambil</div>
+        <div class="text-2xl sm:text-3xl font-extrabold text-emerald-600 mt-1.5" id="kpi-ready">0</div>
       </div>
 
-      <div class="bg-white rounded-2xl border border-gray-200/90 p-5 shadow-sm">
-        <div class="text-xs text-gray-500 font-medium">Pendapatan terkonfirmasi</div>
-        <div class="text-2xl sm:text-3xl font-extrabold text-[#c92a2a] mt-2" id="kpi-revenue">Rp 0</div>
+      <div class="bg-white rounded-2xl border border-gray-200/90 p-4 sm:p-5 shadow-sm">
+        <div class="text-[11px] sm:text-xs text-gray-500 font-medium truncate">Pendapatan terkonfirmasi</div>
+        <div class="text-lg sm:text-3xl font-extrabold text-[#c92a2a] mt-1.5 truncate" id="kpi-revenue">Rp 0</div>
       </div>
     </div>
 
-    <!-- Orders Table Card -->
-    <div class="bg-white rounded-3xl border border-gray-200/90 p-6 shadow-sm">
-      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-5">
+    <!-- Orders Card -->
+    <div class="bg-white rounded-2xl sm:rounded-3xl border border-gray-200/90 p-4 sm:p-6 shadow-sm">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4 mb-4 sm:mb-5">
         <div class="flex items-center gap-2.5">
           <h2 class="font-bold text-gray-900 text-base">Pesanan Terbaru</h2>
           <span class="inline-flex items-center gap-1 text-[11px] text-emerald-600 font-semibold bg-emerald-50 px-2.5 py-0.5 rounded-full">
@@ -66,10 +66,16 @@
           </span>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2" id="status-filter-tabs"></div>
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 lg:pb-0 lg:flex-wrap" id="status-filter-tabs"></div>
       </div>
 
-      <div class="overflow-x-auto">
+      <!-- Mobile Card List (Shown on < md, Zero Horizontal Scrolling!) -->
+      <div id="orders-mobile-cards" class="md:hidden space-y-3">
+        <div class="py-10 text-center text-xs text-gray-400">Memuat data pesanan...</div>
+      </div>
+
+      <!-- Desktop Table (Shown on md+) -->
+      <div class="hidden md:block overflow-x-auto">
         <table class="w-full text-left text-xs">
           <thead>
             <tr class="bg-[#faf6ef] text-[#78716c] font-bold uppercase text-[10px] tracking-wider">
@@ -91,27 +97,27 @@
   </main>
 
   <!-- Proof Inspection Modal -->
-  <div id="proof-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
-    <div class="bg-white rounded-3xl w-full max-w-md overflow-hidden shadow-2xl p-6 space-y-4 modal-card-anim">
+  <div id="proof-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center sm:p-4 hidden">
+    <div class="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-md overflow-hidden shadow-2xl p-5 sm:p-6 space-y-4 modal-card-anim max-h-[90dvh] overflow-y-auto">
       <div class="flex items-center justify-between pb-2 border-b border-gray-100">
         <h3 class="font-bold text-sm text-gray-900" id="pm-title">Bukti Pembayaran</h3>
-        <button type="button" id="pm-close" class="text-gray-400 hover:text-gray-700 text-lg font-bold">✕</button>
+        <button type="button" id="pm-close" class="w-8 h-8 rounded-full bg-gray-100 text-gray-600 flex items-center justify-center font-bold">✕</button>
       </div>
 
-      <div class="rounded-2xl overflow-hidden border border-gray-200 bg-gray-50 max-h-80 flex items-center justify-center p-2">
-        <img id="pm-img" src="" alt="Bukti Bayar" class="max-h-72 max-w-full rounded-xl object-contain">
+      <div class="rounded-2xl overflow-hidden border border-gray-200 bg-gray-50 max-h-72 flex items-center justify-center p-2">
+        <img id="pm-img" src="" alt="Bukti Bayar" class="max-h-64 max-w-full rounded-xl object-contain">
       </div>
 
       <div class="bg-[#fcfaf6] p-3.5 rounded-2xl border border-gray-200 text-xs space-y-1.5">
-        <div class="flex justify-between text-gray-600">
+        <div class="flex justify-between gap-2 text-gray-600">
           <span>Pemesan:</span>
-          <span class="font-bold text-gray-900" id="pm-customer"></span>
+          <span class="font-bold text-gray-900 text-right" id="pm-customer"></span>
         </div>
-        <div class="flex justify-between text-gray-600">
+        <div class="flex justify-between gap-2 text-gray-600">
           <span>Nominal Tagihan:</span>
           <span class="font-extrabold text-[#c92a2a]" id="pm-amount"></span>
         </div>
-        <div class="flex justify-between text-gray-600">
+        <div class="flex justify-between gap-2 text-gray-600">
           <span>Status Saat Ini:</span>
           <span class="font-bold text-gray-800" id="pm-status"></span>
         </div>
@@ -136,13 +142,14 @@
       const tabsWrap = document.getElementById('status-filter-tabs');
       const searchInput = document.getElementById('orders-search');
       const tbody = document.getElementById('orders-tbody');
+      const mobileCards = document.getElementById('orders-mobile-cards');
 
       function drawTabs() {
         tabsWrap.innerHTML = tabs.map(st => {
           const count = st === 'Semua' ? allOrders.length : allOrders.filter(o => o.status === st).length;
           const active = st === activeStatus;
           return `
-            <button type="button" data-tab="${st}" class="px-3.5 py-1.5 rounded-full text-xs transition-all ${active ? 'bg-[#1c1917] text-white font-semibold' : 'bg-white border border-gray-200 text-gray-600 hover:border-gray-300 font-medium'}">
+            <button type="button" data-tab="${st}" class="px-3.5 py-1.5 rounded-full text-xs transition-all shrink-0 ${active ? 'bg-[#1c1917] text-white font-semibold' : 'bg-white border border-gray-200 text-gray-600 hover:border-gray-300 font-medium'}">
               ${st} <span class="${active ? 'text-gray-300' : 'text-gray-400'} ml-0.5">(${count})</span>
             </button>
           `;
@@ -151,7 +158,7 @@
           btn.addEventListener('click', () => {
             activeStatus = btn.dataset.tab;
             drawTabs();
-            renderTable();
+            renderOrders();
           });
         });
       }
@@ -168,15 +175,16 @@
         return `<span class="inline-flex px-2.5 py-1 rounded-full text-[11px] font-semibold ${styles[st] || 'bg-gray-100 text-gray-600'}">${KS.escapeHtml(st)}</span>`;
       }
 
-      function actionBtnHtml(order) {
+      function actionBtnHtml(order, fullWidth = false) {
+        const w = fullWidth ? 'w-full py-2.5 rounded-xl' : 'px-4 py-1.5 rounded-full';
         if (order.status === 'Perlu konfirmasi') {
-          return `<button type="button" data-advance="${order.order_no}" data-next="Diproses" class="bg-[#c92a2a] hover:bg-[#b02222] text-white px-4 py-1.5 rounded-full text-xs font-semibold transition-all shadow-sm">Konfirmasi</button>`;
+          return `<button type="button" data-advance="${order.order_no}" data-next="Diproses" class="bg-[#c92a2a] hover:bg-[#b02222] text-white ${w} text-xs font-semibold transition-all shadow-sm">Konfirmasi</button>`;
         }
         if (order.status === 'Diproses') {
-          return `<button type="button" data-advance="${order.order_no}" data-next="Siap diambil" class="bg-[#b91c1c] hover:bg-[#991b1b] text-white px-4 py-1.5 rounded-full text-xs font-semibold transition-all shadow-sm">Tandai siap</button>`;
+          return `<button type="button" data-advance="${order.order_no}" data-next="Siap diambil" class="bg-[#b91c1c] hover:bg-[#991b1b] text-white ${w} text-xs font-semibold transition-all shadow-sm">Tandai siap</button>`;
         }
         if (order.status === 'Siap diambil') {
-          return `<button type="button" data-advance="${order.order_no}" data-next="Selesai" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-1.5 rounded-full text-xs font-semibold transition-all shadow-sm">Selesai</button>`;
+          return `<button type="button" data-advance="${order.order_no}" data-next="Selesai" class="bg-emerald-600 hover:bg-emerald-700 text-white ${w} text-xs font-semibold transition-all shadow-sm">Selesai</button>`;
         }
         if (order.status === 'Selesai') {
           return `<span class="text-xs font-bold text-emerald-600">✓ Selesai</span>`;
@@ -187,7 +195,7 @@
         return `
           <div class="inline-flex items-center gap-1.5">
             <span class="bg-gray-100 text-gray-500 px-3 py-1.5 rounded-full text-xs font-semibold">Menunggu</span>
-            <button type="button" data-advance="${order.order_no}" data-next="Dibatalkan" title="Batalkan pesanan belum dibayar" class="text-[11px] font-semibold text-red-500 hover:text-red-700 px-2 py-1 rounded-lg hover:bg-red-50">Batalkan</button>
+            <button type="button" data-advance="${order.order_no}" data-next="Dibatalkan" class="text-[11px] font-semibold text-red-500 hover:text-red-700 px-2 py-1 rounded-lg hover:bg-red-50">Batalkan</button>
           </div>
         `;
       }
@@ -231,8 +239,11 @@
       document.getElementById('pm-close').addEventListener('click', () => {
         document.getElementById('proof-modal').classList.add('hidden');
       });
+      document.getElementById('proof-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'proof-modal') e.target.classList.add('hidden');
+      });
 
-      function renderTable() {
+      function renderOrders() {
         const q = searchInput.value.trim().toLowerCase();
         const filtered = allOrders.filter(o => {
           const matchStatus = activeStatus === 'Semua' || o.status === activeStatus;
@@ -246,9 +257,11 @@
 
         if (filtered.length === 0) {
           tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-gray-400">Tidak ada pesanan pada filter ini.</td></tr>`;
+          mobileCards.innerHTML = `<div class="py-10 text-center text-xs text-gray-400">Tidak ada pesanan pada filter ini.</div>`;
           return;
         }
 
+        // Desktop Rows
         tbody.innerHTML = filtered.map((order, idx) => {
           const itemsStr = (order.items || []).map(i => `${i.qty}x ${KS.escapeHtml(i.name)} <span class="text-gray-400">(${KS.escapeHtml(i.variant || '')})</span>`).join('<br>');
           const notesHtml = order.notes
@@ -275,15 +288,54 @@
                   : `<span class="text-gray-400">—</span>`}
               </td>
               <td class="py-4 px-4 whitespace-nowrap">${statusBadge(order.status)}</td>
-              <td class="py-4 px-4 text-right whitespace-nowrap">${actionBtnHtml(order)}</td>
+              <td class="py-4 px-4 text-right whitespace-nowrap">${actionBtnHtml(order, false)}</td>
             </tr>
           `;
         }).join('');
 
-        tbody.querySelectorAll('[data-proof-idx]').forEach(btn => {
+        // Mobile Cards
+        mobileCards.innerHTML = filtered.map((order, idx) => {
+          const itemsStr = (order.items || []).map(i => `<div>• <strong>${i.qty}x ${KS.escapeHtml(i.name)}</strong> <span class="text-gray-400">(${KS.escapeHtml(i.variant || '')})</span></div>`).join('');
+          const notesHtml = order.notes
+            ? `<div class="mt-2 bg-amber-50 border border-amber-200 text-[#854d0e] px-2.5 py-1.5 rounded-xl text-[11px]">Catatan: ${KS.escapeHtml(order.notes)}</div>`
+            : '';
+          const waDigits = String(order.customer_wa || '').replace(/\D/g, '').replace(/^0/, '62');
+          return `
+            <div class="bg-[#fcfaf6] border border-gray-200/90 rounded-2xl p-4 space-y-3">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <a href="/status?order=${encodeURIComponent(order.order_no)}" target="_blank" class="font-extrabold text-sm text-[#c92a2a]">#${KS.escapeHtml(order.order_no)}</a>
+                  <div class="text-xs font-bold text-gray-900 mt-0.5">${KS.escapeHtml(order.customer_name || 'Pelanggan')} · <a href="https://wa.me/${waDigits}" target="_blank" class="text-emerald-700 underline font-semibold">${KS.escapeHtml(order.customer_wa)}</a></div>
+                </div>
+                ${statusBadge(order.status)}
+              </div>
+
+              <div class="text-xs text-gray-700 space-y-0.5 border-y border-gray-200/70 py-2.5">
+                ${itemsStr}
+                ${notesHtml}
+              </div>
+
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <div class="text-[10px] text-gray-400 uppercase font-bold">Total Tagihan</div>
+                  <div class="font-extrabold text-sm text-gray-900">${KS.formatRupiah(order.total_amount)}</div>
+                </div>
+                ${order.proof_image
+                  ? `<button type="button" data-proof-idx="${idx}" class="bg-white border border-red-200 text-[#c92a2a] px-3.5 py-2 rounded-xl text-xs font-bold">Lihat Bukti</button>`
+                  : `<span class="text-[11px] text-gray-400">Belum ada bukti</span>`}
+              </div>
+
+              <div class="pt-1 flex justify-end">
+                ${actionBtnHtml(order, ['Perlu konfirmasi', 'Diproses', 'Siap diambil'].includes(order.status))}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        document.querySelectorAll('[data-proof-idx]').forEach(btn => {
           btn.addEventListener('click', () => openProof(filtered[Number(btn.dataset.proofIdx)]));
         });
-        tbody.querySelectorAll('[data-advance]').forEach(btn => {
+        document.querySelectorAll('[data-advance]').forEach(btn => {
           btn.addEventListener('click', () => updateStatus(btn.dataset.advance, btn.dataset.next));
         });
       }
@@ -303,11 +355,11 @@
         if (ordersRes.ok && ordersRes.data.success) {
           allOrders = ordersRes.data.orders || [];
           drawTabs();
-          renderTable();
+          renderOrders();
         }
       }
 
-      searchInput.addEventListener('input', renderTable);
+      searchInput.addEventListener('input', renderOrders);
       await refreshAll();
       setInterval(refreshAll, 6000);
     });

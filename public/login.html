@@ -11,11 +11,11 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="/css/styles.css">
 </head>
-<body class="min-h-screen bg-[#fcfaf6] selection:bg-red-100 selection:text-red-900">
+<body class="min-h-[100dvh] bg-[#fcfaf6] selection:bg-red-100 selection:text-red-900">
 
-  <!-- Split Screen Unified Login (Matches PDF Page 8) -->
-  <div class="min-h-screen grid grid-cols-1 lg:grid-cols-2">
-    <!-- Left Visual Banner -->
+  <!-- Split Screen Unified Login (Matches PDF Page 8, Mobile-First) -->
+  <div class="min-h-[100dvh] grid grid-cols-1 lg:grid-cols-2">
+    <!-- Left Visual Banner (Desktop) -->
     <div class="relative hidden lg:block h-full min-h-screen">
       <img src="/assets/images/hero-banner.jpg" alt="KEBAB SIMPANG" class="absolute inset-0 w-full h-full object-cover">
       <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-black/30 p-12 flex flex-col justify-between text-white">
@@ -34,44 +34,45 @@
     </div>
 
     <!-- Right Form Card -->
-    <div class="flex flex-col items-center justify-center p-6 sm:p-12 min-h-screen">
-      <a href="/" class="lg:hidden flex items-center gap-3 mb-6">
-        <div class="w-9 h-9 rounded-lg bg-[#c92a2a] text-white font-extrabold flex items-center justify-center text-sm">KS</div>
-        <span class="font-extrabold text-gray-900 text-lg tracking-tight">KEBAB SIMPANG</span>
+    <div class="flex flex-col items-center justify-center px-4 py-8 sm:p-12 min-h-[100dvh]">
+      <a href="/" class="lg:hidden flex items-center gap-2.5 mb-5">
+        <div class="w-8 h-8 rounded-lg bg-[#c92a2a] text-white font-extrabold flex items-center justify-center text-xs shadow-sm">KS</div>
+        <span class="font-extrabold text-gray-900 text-base tracking-tight">KEBAB SIMPANG</span>
       </a>
 
-      <div class="w-full max-w-md bg-white rounded-3xl border border-gray-200/90 p-8 sm:p-10 shadow-sm space-y-6">
+      <div class="w-full max-w-md bg-white rounded-3xl border border-gray-200/90 p-5 sm:p-10 shadow-sm space-y-5">
         <!-- Active Session Notice if already logged in -->
-        <div id="already-logged-banner" class="hidden bg-emerald-50 border border-emerald-200 rounded-2xl p-4 text-xs space-y-2.5">
-          <div class="font-bold text-emerald-900" id="already-logged-text">Kamu sudah masuk.</div>
-          <div class="flex items-center gap-2">
+        <div id="already-logged-banner" class="hidden bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5 text-xs space-y-2.5">
+          <div class="font-bold text-emerald-900 leading-snug" id="already-logged-text">Kamu sudah masuk.</div>
+          <div class="flex flex-wrap items-center gap-2">
             <a id="already-logged-continue" href="/" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl font-bold transition-all">Lanjutkan →</a>
             <button type="button" id="already-logged-logout" class="border border-emerald-300 text-emerald-800 hover:bg-emerald-100 px-3.5 py-2 rounded-xl font-semibold transition-all">Ganti Akun</button>
           </div>
         </div>
 
-        <div class="flex items-start justify-between gap-3">
-          <div>
-            <h2 id="auth-title" class="text-2xl font-extrabold text-gray-900 tracking-tight">Masuk ke Akun</h2>
-            <p id="auth-sub" class="text-xs text-gray-500 mt-1">Otomatis mengenali akun Pembeli maupun Admin.</p>
+        <!-- Clean Mobile-Safe Segmented Toggle + Heading -->
+        <div class="space-y-3.5">
+          <div class="grid grid-cols-2 rounded-2xl bg-gray-100 p-1 text-xs font-bold">
+            <button type="button" id="tab-login" class="py-2 rounded-xl bg-white shadow-sm text-gray-900 transition-all">Masuk</button>
+            <button type="button" id="tab-register" class="py-2 rounded-xl text-gray-500 hover:text-gray-900 transition-all">Daftar Pembeli</button>
           </div>
-          <div class="flex rounded-full bg-gray-100 p-1 text-[11px] font-bold shrink-0">
-            <button type="button" id="tab-login" class="px-3.5 py-1.5 rounded-full bg-white shadow-sm text-gray-900 transition-all">Masuk</button>
-            <button type="button" id="tab-register" class="px-3.5 py-1.5 rounded-full text-gray-500 hover:text-gray-900 transition-all">Daftar</button>
+
+          <div>
+            <h2 id="auth-title" class="text-xl sm:text-2xl font-extrabold text-gray-900 tracking-tight">Masuk ke Akun</h2>
+            <p id="auth-sub" class="text-xs text-gray-500 mt-1">Otomatis mengenali akun Pembeli maupun Admin.</p>
           </div>
         </div>
 
-        <!-- Google Sign-In Section -->
+        <!-- Google Sign-In Button (Works via OAuth2 Token Popup on Mobile, Brave & Desktop, with instant fallback) -->
         <div class="space-y-3">
-          <div id="gsi-button-container" class="hidden flex justify-center overflow-hidden"></div>
-          <button type="button" id="custom-google-btn" class="w-full flex items-center justify-center gap-3 border border-gray-300 hover:border-gray-400 hover:bg-gray-50 text-gray-700 py-3 px-4 rounded-xl font-bold text-xs transition-all shadow-sm">
+          <button type="button" id="custom-google-btn" class="w-full flex items-center justify-center gap-3 border border-gray-300 hover:border-gray-400 hover:bg-gray-50 active:bg-gray-100 text-gray-800 py-3 px-4 rounded-xl font-bold text-xs sm:text-sm transition-all shadow-sm">
             <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24">
               <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
               <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
               <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
               <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
             </svg>
-            <span>Lanjutkan dengan Google</span>
+            <span id="custom-google-label">Lanjutkan dengan Google</span>
           </button>
 
           <div class="flex items-center gap-3">
@@ -81,8 +82,8 @@
           </div>
         </div>
 
-        <form id="auth-form" class="space-y-4">
-          <div id="auth-err" class="hidden p-3 bg-red-50 text-red-600 border border-red-200 rounded-xl text-xs font-semibold"></div>
+        <form id="auth-form" class="space-y-3.5">
+          <div id="auth-err" class="hidden p-3 bg-red-50 text-red-600 border border-red-200 rounded-xl text-xs font-semibold leading-relaxed"></div>
 
           <div id="field-name" class="hidden">
             <label class="block text-xs font-semibold text-gray-700 mb-1.5">Nama Lengkap</label>
@@ -119,9 +120,9 @@
     </div>
   </div>
 
-  <!-- Clean Custom Modal for Google Demo Sign-In (Used only when GOOGLE_CLIENT_ID not yet configured) -->
-  <div id="google-sim-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
-    <div class="bg-white rounded-3xl w-full max-w-sm p-6 shadow-2xl space-y-4 modal-card-anim">
+  <!-- Fallback Modal when Google Client ID has not yet been entered in Admin Settings or script blocked -->
+  <div id="google-sim-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center sm:p-4 hidden">
+    <div class="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-sm p-6 shadow-2xl space-y-4 modal-card-anim">
       <div class="flex items-center justify-between border-b border-gray-100 pb-3">
         <div class="flex items-center gap-2">
           <svg class="w-4 h-4" viewBox="0 0 24 24">
@@ -130,25 +131,25 @@
             <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
             <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
           </svg>
-          <h3 class="font-bold text-sm text-gray-900">Pilih Akun Google</h3>
+          <h3 class="font-bold text-sm text-gray-900">Masuk Cepat dengan Google</h3>
         </div>
-        <button type="button" id="google-sim-close" class="text-gray-400 hover:text-gray-700 font-bold">✕</button>
+        <button type="button" id="google-sim-close" class="w-8 h-8 rounded-full bg-gray-100 text-gray-600 flex items-center justify-center font-bold">✕</button>
       </div>
 
-      <p class="text-xs text-gray-500 leading-relaxed">
-        Masukkan email Google kamu untuk masuk sebagai pembeli di <strong>KEBAB SIMPANG</strong>. (Jika Google Client ID diisi pada Pengaturan Admin, popup resmi Google OAuth tampil otomatis).
+      <p class="text-xs text-gray-500 leading-relaxed" id="google-sim-desc">
+        Masukkan nama dan alamat Gmail kamu untuk masuk sebagai pembeli di <strong>KEBAB SIMPANG</strong>.
       </p>
 
       <form id="google-sim-form" class="space-y-3 text-xs">
         <div>
           <label class="block font-semibold text-gray-700 mb-1">Nama Akun Google</label>
-          <input type="text" id="gsim-name" required placeholder="Nama Lengkap" class="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:border-[#c92a2a]">
+          <input type="text" id="gsim-name" required placeholder="Nama Lengkap" class="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#c92a2a]">
         </div>
         <div>
           <label class="block font-semibold text-gray-700 mb-1">Alamat Gmail</label>
-          <input type="email" id="gsim-email" required placeholder="nama@gmail.com" class="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:border-[#c92a2a]">
+          <input type="email" id="gsim-email" required placeholder="nama@gmail.com" class="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#c92a2a]">
         </div>
-        <button type="submit" class="w-full bg-[#c92a2a] hover:bg-[#b02222] text-white py-3 rounded-xl font-bold text-xs shadow-sm">
+        <button type="submit" id="gsim-submit" class="w-full bg-[#c92a2a] hover:bg-[#b02222] text-white py-3 rounded-xl font-bold text-xs sm:text-sm shadow-sm">
           Lanjutkan sebagai Akun Ini
         </button>
       </form>
@@ -199,8 +200,8 @@
         mode = next;
         errEl.classList.add('hidden');
         if (mode === 'register') {
-          tabReg.className = 'px-3.5 py-1.5 rounded-full bg-white shadow-sm text-gray-900 transition-all';
-          tabLogin.className = 'px-3.5 py-1.5 rounded-full text-gray-500 hover:text-gray-900 transition-all';
+          tabReg.className = 'py-2 rounded-xl bg-white shadow-sm text-gray-900 transition-all';
+          tabLogin.className = 'py-2 rounded-xl text-gray-500 hover:text-gray-900 transition-all';
           fieldName.classList.remove('hidden');
           fieldPhone.classList.remove('hidden');
           inName.required = true;
@@ -208,8 +209,8 @@
           sub.textContent = 'Simpan nomor WhatsApp & riwayat pesananmu dengan mudah.';
           submitBtn.textContent = 'Daftar Akun Baru';
         } else {
-          tabLogin.className = 'px-3.5 py-1.5 rounded-full bg-white shadow-sm text-gray-900 transition-all';
-          tabReg.className = 'px-3.5 py-1.5 rounded-full text-gray-500 hover:text-gray-900 transition-all';
+          tabLogin.className = 'py-2 rounded-xl bg-white shadow-sm text-gray-900 transition-all';
+          tabReg.className = 'py-2 rounded-xl text-gray-500 hover:text-gray-900 transition-all';
           fieldName.classList.add('hidden');
           fieldPhone.classList.add('hidden');
           inName.required = false;
@@ -256,18 +257,50 @@
         }
       });
 
-      // Configure Google Sign-In dynamically from Store Config
-      const cfg = await KS.getConfig(true);
-      const clientId = (cfg.google_client_id || '').trim();
+      // --- GOOGLE OAUTH 2.0 POPUP + FALLBACK ---
+      const googleBtn = document.getElementById('custom-google-btn');
+      const googleLabel = document.getElementById('custom-google-label');
+      const simModal = document.getElementById('google-sim-modal');
 
-      function waitForGoogleScript(timeoutMs = 5000) {
+      document.getElementById('google-sim-close').addEventListener('click', () => simModal.classList.add('hidden'));
+      simModal.addEventListener('click', (e) => {
+        if (e.target === simModal) simModal.classList.add('hidden');
+      });
+
+      document.getElementById('google-sim-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const gBtn = document.getElementById('gsim-submit');
+        const name = document.getElementById('gsim-name').value.trim();
+        const email = document.getElementById('gsim-email').value.trim();
+        gBtn.disabled = true;
+        gBtn.textContent = 'Memproses...';
+
+        const { ok, data } = await KS.apiFetch('/api/auth/google', {
+          method: 'POST',
+          body: JSON.stringify({ name, email })
+        });
+        gBtn.disabled = false;
+        gBtn.textContent = 'Lanjutkan sebagai Akun Ini';
+
+        if (ok && data.success) {
+          finishLogin(data.user, data.token);
+        } else {
+          KS.showToast(data.message || 'Gagal masuk dengan Google', true);
+        }
+      });
+
+      const cfg = await KS.getConfig(true);
+      const cidMatch = String(cfg.google_client_id || '').match(/[0-9]+-[a-zA-Z0-9_]+\.apps\.googleusercontent\.com/);
+      const clientId = cidMatch ? cidMatch[0] : '';
+
+      function waitForGoogleOAuth(timeoutMs = 5000) {
         return new Promise((resolve) => {
-          if (window.google && window.google.accounts && window.google.accounts.id) {
+          if (window.google && window.google.accounts && window.google.accounts.oauth2) {
             return resolve(true);
           }
           const start = Date.now();
           const timer = setInterval(() => {
-            if (window.google && window.google.accounts && window.google.accounts.id) {
+            if (window.google && window.google.accounts && window.google.accounts.oauth2) {
               clearInterval(timer);
               resolve(true);
             } else if (Date.now() - start > timeoutMs) {
@@ -278,54 +311,63 @@
         });
       }
 
-      if (clientId && clientId.endsWith('.apps.googleusercontent.com') && await waitForGoogleScript()) {
-        document.getElementById('custom-google-btn').classList.add('hidden');
-        const gsiContainer = document.getElementById('gsi-button-container');
-        gsiContainer.classList.remove('hidden');
-        const btnWidth = Math.min(340, Math.max(240, (gsiContainer.parentElement.clientWidth || 320) - 8));
-        window.google.accounts.id.initialize({
-          client_id: clientId,
-          callback: async (resp) => {
-            const { ok, data } = await KS.apiFetch('/api/auth/google', {
-              method: 'POST',
-              body: JSON.stringify({ credential: resp.credential })
-            });
-            if (ok && data.success) finishLogin(data.user, data.token);
-            else KS.showToast(data.message || 'Login Google gagal', true);
-          }
-        });
-        window.google.accounts.id.renderButton(gsiContainer, {
-          theme: 'outline',
-          size: 'large',
-          width: btnWidth,
-          text: 'continue_with'
-        });
-      } else {
-        const simModal = document.getElementById('google-sim-modal');
-        document.getElementById('custom-google-btn').addEventListener('click', () => {
-          simModal.classList.remove('hidden');
-        });
-        document.getElementById('google-sim-close').addEventListener('click', () => {
-          simModal.classList.add('hidden');
-        });
-        simModal.addEventListener('click', (e) => {
-          if (e.target === simModal) simModal.classList.add('hidden');
-        });
-        document.getElementById('google-sim-form').addEventListener('submit', async (e) => {
-          e.preventDefault();
-          const name = document.getElementById('gsim-name').value.trim();
-          const email = document.getElementById('gsim-email').value.trim();
-          const { ok, data } = await KS.apiFetch('/api/auth/google', {
-            method: 'POST',
-            body: JSON.stringify({ name, email })
+      let tokenClient = null;
+      if (clientId && await waitForGoogleOAuth()) {
+        try {
+          tokenClient = window.google.accounts.oauth2.initTokenClient({
+            client_id: clientId,
+            scope: 'openid email profile',
+            callback: async (tokenResponse) => {
+              googleBtn.disabled = false;
+              googleLabel.textContent = 'Lanjutkan dengan Google';
+
+              if (tokenResponse && tokenResponse.error) {
+                if (tokenResponse.error !== 'popup_closed_by_user' && tokenResponse.error !== 'access_denied') {
+                  errEl.textContent = `Google OAuth (${tokenResponse.error}): Pastikan URL ${window.location.origin} sudah ditambahkan di Authorized JavaScript origins pada Google Cloud Console.`;
+                  errEl.classList.remove('hidden');
+                }
+                return;
+              }
+              if (!tokenResponse || !tokenResponse.access_token) return;
+
+              googleBtn.disabled = true;
+              googleLabel.textContent = 'Memverifikasi akun Google...';
+
+              const { ok, data } = await KS.apiFetch('/api/auth/google', {
+                method: 'POST',
+                body: JSON.stringify({ access_token: tokenResponse.access_token })
+              });
+
+              if (ok && data.success) {
+                finishLogin(data.user, data.token);
+              } else {
+                googleBtn.disabled = false;
+                googleLabel.textContent = 'Lanjutkan dengan Google';
+                errEl.textContent = data.message || 'Gagal masuk dengan Google.';
+                errEl.classList.remove('hidden');
+              }
+            },
+            error_callback: (err) => {
+              googleBtn.disabled = false;
+              googleLabel.textContent = 'Lanjutkan dengan Google';
+              if (err && err.type === 'popup_failed_to_open') {
+                KS.showToast('Popup diblokir browser. Izinkan popup untuk login Google.', true);
+              }
+            }
           });
-          if (ok && data.success) {
-            finishLogin(data.user, data.token);
-          } else {
-            KS.showToast(data.message || 'Gagal masuk dengan Google', true);
-          }
-        });
+        } catch (_) {
+          tokenClient = null;
+        }
       }
+
+      googleBtn.addEventListener('click', () => {
+        errEl.classList.add('hidden');
+        if (tokenClient) {
+          tokenClient.requestAccessToken({ prompt: 'select_account' });
+        } else {
+          simModal.classList.remove('hidden');
+        }
+      });
     });
   </script>
 </body>

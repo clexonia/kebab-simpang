@@ -18,28 +18,28 @@
 
 ---
 
-# 🥙 KEBAB SIMPANG — Multi-Page Web App & Admin Panel
+# KEBAB SIMPANG — Multi-Page Web App & Admin Panel
 
 Website pemesanan online **multi-halaman (multi-page)** dan Dashboard Admin untuk **KEBAB SIMPANG**, dirancang presisi mengikuti mockup UI/UX dengan sistem pembayaran **QRIS kode unik**, keranjang persisten, pelacakan *real-time*, dan arsitektur database siap cloud (**Vercel Postgres / Neon** di cloud & **SQLite** di lokal).
 
 ---
 
-## 🗺️ Alur Sistem Pemesanan
+## Alur Sistem Pemesanan
 
 ```mermaid
 flowchart LR
-    A["🥙 Pilih Menu & Topping"] --> B["🛒 Checkout Tanpa Wajib Login"]
-    B --> C["📱 Bayar QRIS (Kode Unik 3 Digit)"]
-    C --> D["📤 Upload Bukti Bayar"]
-    D --> E["✅ Verifikasi di Dashboard Admin"]
-    E --> F["🚚 Status Pesanan Real-time (4 Tahap)"]
+    A[" Pilih Menu & Topping"] --> B[" Checkout Tanpa Wajib Login"]
+    B --> C[" Bayar QRIS (Kode Unik 3 Digit)"]
+    C --> D[" Upload Bukti Bayar"]
+    D --> E[" Verifikasi di Dashboard Admin"]
+    E --> F[" Status Pesanan Real-time (4 Tahap)"]
 ```
 
 ---
 
-## 📄 Daftar Halaman (12 Halaman Terpisah)
+## Daftar Halaman (12 Halaman Terpisah)
 
-### 🛍️ Halaman Pelanggan (Tidak Wajib Login untuk Memesan)
+### Halaman Pelanggan (Tidak Wajib Login untuk Memesan)
 1. `/` (`public/index.html`) — **Beranda**: Hero banner, keunggulan layanan, filter Menu Favorit, modal kustomisasi kepedasan & topping, dan Keranjang Kamu.
 2. `/menu` (`public/menu.html`) — **Katalog Menu Lengkap**: Pencarian menu, pengurutan harga, filter kategori dinamis, dan keranjang belanja.
 3. `/cara-pesan` (`public/cara-pesan.html`) — **Cara Pesan, FAQ & Kontak Counter**: Panduan 4 langkah pemesanan, jam operasional, alamat, dan tombol chat WhatsApp counter.
@@ -49,7 +49,7 @@ flowchart LR
 7. `/status` (`public/status.html`) — **Status Pesanan Real-time**: Stepper 4 tahap yang otomatis diperbarui saat Admin memproses pesanan.
 8. `/login` (`public/login.html`) — **Login & Daftar Satu Pintu**: Otomatis mengarahkan ke Dashboard Admin jika login menggunakan akun Admin, atau ke akun Pembeli, lengkap dengan tombol **Lanjutkan dengan Google**.
 
-### 🛡️ Halaman Admin (Terproteksi Token — Wajib Login Admin)
+### Halaman Admin (Terproteksi Token — Wajib Login Admin)
 9. `/admin` (`public/admin/index.html`) — **Pesanan Masuk**: Statistik KPI real-time, filter status, pencarian pesanan, catatan pembeli, modal verifikasi bukti transfer, dan tombol proses pesanan.
 10. `/admin/menu` (`public/admin/menu.html`) — **Kelola Menu & Topping**: Tambah/edit/hapus menu beserta foto, toggle stok Tersedia/Habis, CRUD topping tambahan, dan pengaturan default kepedasan.
 11. `/admin/laporan` (`public/admin/laporan.html`) — **Laporan Penjualan**: Ringkasan omzet bersih, grafik menu terlaris, rekap status, ekspor CSV, dan cetak laporan.
@@ -57,7 +57,7 @@ flowchart LR
 
 ---
 
-## 🔑 Akun Bawaan untuk Pengujian
+## Akun Bawaan untuk Pengujian
 
 | Peran | Email | Kata Sandi |
 | :--- | :--- | :--- |
@@ -66,7 +66,7 @@ flowchart LR
 
 ---
 
-## 💻 Menjalankan Secara Lokal
+## Menjalankan Secara Lokal
 
 ```bash
 npm install
@@ -77,7 +77,7 @@ Buka browser di `http://localhost:3000` (atau klik 2x file `start.bat` di Window
 
 ---
 
-## ☁️ Konfigurasi Database di Vercel
+## Konfigurasi Database di Vercel
 
 Aplikasi otomatis menggunakan arsitektur *hybrid storage*:
 - **PostgreSQL (`DATABASE_URL` / `POSTGRES_URL`)** melalui `@neondatabase/serverless` saat dihubungkan dengan integrasi Neon Postgres di Vercel Marketplace (data permanen) + `@vercel/blob` untuk penyimpanan gambar bukti pembayaran/menu.

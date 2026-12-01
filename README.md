@@ -86,5 +86,5 @@ Aplikasi otomatis menggunakan arsitektur *hybrid storage*:
 ---
 
 <div align="center">
-  <sub>Dikembangkan oleh <a href="https://github.com/clexonia"><b>Clexonia</b></a> • Live di <a href="https://kebab-simpang.vercel.app">kebab-simpang.vercel.app</a></sub>
+  <sub>Dikembangkan oleh <a href="https://github.com/ikram-daffa"><b>Ikram Daffa</b></a> • Live di <a href="https://kebab-simpang.vercel.app">kebab-simpang.vercel.app</a></sub>
 </div>
